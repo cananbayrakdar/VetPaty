@@ -486,6 +486,8 @@ $RECYCLE.BIN/
 claude.md
 CLAUDE.md
 .claude/
+# Proje dokumanlari (yerel takip, D37)
+docs/
 
 # Kullanicilarin yukledigi hayvan fotograflari
 wwwroot/uploads/
