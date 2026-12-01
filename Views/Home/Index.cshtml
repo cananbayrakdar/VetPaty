@@ -1,8 +1,222 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Ana Sayfa";
+    ViewData["FullWidth"] = true; // bölümler kenardan kenara; container'ları her bölüm kendisi açar
+
+    // GEÇİCİ STATİK VERİ: Veritabanı Oturum 02'de gelecek.
+    // Oturum 04'te hizmetler CatalogService'ten, Oturum 05'te veterinerler VeterinarianService'ten,
+    // çalışma saatleri ClinicSettingsService'ten bir ViewModel ile beslenecek.
+    var services = new[]
+    {
+        (Icon: "bi-clipboard2-pulse", Name: "Genel Muayene", Minutes: 30, Price: 450m),
+        (Icon: "bi-shield-plus", Name: "Aşı Uygulaması", Minutes: 15, Price: 300m),
+        (Icon: "bi-droplet-half", Name: "Kan Tahlili", Minutes: 20, Price: 600m),
+        (Icon: "bi-soundwave", Name: "Ultrason", Minutes: 30, Price: 750m),
+        (Icon: "bi-emoji-smile", Name: "Diş Bakımı", Minutes: 45, Price: 900m),
+        (Icon: "bi-bandaid", Name: "Küçük Cerrahi", Minutes: 60, Price: 1800m),
+    };
+
+    var vets = new[]
+    {
+        (Initials: "EY", Name: "Dr. Elif Yılmaz", Specialties: new[] { "İç Hastalıkları", "Aşı" }, Tone: "ice"),
+        (Initials: "MK", Name: "Dr. Mert Kaya", Specialties: new[] { "Cerrahi", "Ortopedi" }, Tone: "mint"),
+        (Initials: "ZD", Name: "Dr. Zeynep Demir", Specialties: new[] { "Egzotik Hayvanlar", "Dermatoloji" }, Tone: "ice"),
+    };
+
+    var hours = new[]
+    {
+        (Day: "Pazartesi – Cuma", Time: "09:00 – 18:00"),
+        (Day: "Cumartesi", Time: "10:00 – 14:00"),
+        (Day: "Pazar", Time: "Kapalı"),
+    };
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@* ============ 1) HERO ============ *@
+<section class="vp-hero">
+    <div class="container py-5">
+        <div class="row align-items-center g-5 py-lg-4">
+            <div class="col-lg-6">
+                <span class="badge rounded-pill vp-pill mb-3"><i class="bi bi-heart-pulse me-1"></i>Sakarya'nın dost canlı kliniği</span>
+                <h1 class="display-5 mb-3">Can dostunuzun sağlığı, birkaç tıkla <span class="vp-text-green">randevuda.</span></h1>
+                <p class="lead mb-4">Hizmeti ve veterineri seçin, uygun saati görün, randevunuzu oluşturun. Aşı takvimini ve muayene geçmişini tek yerden takip edin.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    @* Oturum 09: Appointments/Create sayfasına bağlanacak. Şimdilik iletişim bölümüne gider. *@
+                    <a class="btn btn-success btn-lg" href="#iletisim"><i class="bi bi-calendar-plus me-2"></i>Randevu Al</a>
+                    <a class="btn btn-outline-primary btn-lg" href="#hizmetler">Hizmetlerimiz</a>
+                </div>
+                <ul class="list-inline mt-4 mb-0 small vp-muted">
+                    <li class="list-inline-item me-3"><i class="bi bi-check2-circle vp-text-green me-1"></i>Online randevu</li>
+                    <li class="list-inline-item me-3"><i class="bi bi-check2-circle vp-text-green me-1"></i>Aşı hatırlatma</li>
+                    <li class="list-inline-item"><i class="bi bi-check2-circle vp-text-green me-1"></i>Uzman hekimler</li>
+                </ul>
+            </div>
+            <div class="col-lg-6">
+                @* Paletle çizilmiş dekoratif illüstrasyon (dış görsel dosyası yok). *@
+                <svg class="vp-hero-art" viewBox="0 0 420 340" role="img" aria-label="Randevu kartı ve pati illüstrasyonu">
+                    <circle cx="230" cy="170" r="150" fill="var(--vp-pastel-green)" opacity=".55" />
+                    <circle cx="110" cy="80" r="60" fill="#fff" opacity=".7" />
+                    <rect x="95" y="70" width="230" height="200" rx="22" fill="#fff" stroke="var(--bs-border-color)" />
+                    <rect x="95" y="70" width="230" height="48" rx="22" fill="var(--vp-ocean-blue-dark)" />
+                    <rect x="95" y="96" width="230" height="22" fill="var(--vp-ocean-blue-dark)" />
+                    <circle cx="140" cy="94" r="7" fill="#fff" opacity=".9" />
+                    <rect x="155" y="88" width="90" height="12" rx="6" fill="#fff" opacity=".9" />
+                    <g fill="var(--vp-ice-blue)">
+                        <rect x="120" y="138" width="36" height="28" rx="7" />
+                        <rect x="164" y="138" width="36" height="28" rx="7" />
+                        <rect x="252" y="138" width="36" height="28" rx="7" />
+                        <rect x="120" y="176" width="36" height="28" rx="7" />
+                        <rect x="208" y="176" width="36" height="28" rx="7" />
+                        <rect x="252" y="176" width="36" height="28" rx="7" />
+                        <rect x="164" y="214" width="36" height="28" rx="7" />
+                        <rect x="208" y="214" width="36" height="28" rx="7" />
+                    </g>
+                    <rect x="208" y="138" width="36" height="28" rx="7" fill="var(--vp-natural-green)" />
+                    <path d="M218 152l6 6 11-12" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                    <rect x="164" y="176" width="36" height="28" rx="7" fill="var(--vp-ocean-blue)" />
+                    <g transform="translate(300 230)">
+                        <circle r="52" fill="#fff" stroke="var(--bs-border-color)" />
+                        <g fill="var(--vp-ocean-blue-dark)">
+                            <ellipse cx="0" cy="10" rx="17" ry="14" />
+                            <ellipse cx="-21" cy="-10" rx="7" ry="9" />
+                            <ellipse cx="-8" cy="-23" rx="7" ry="9" />
+                            <ellipse cx="8" cy="-23" rx="7" ry="9" />
+                            <ellipse cx="21" cy="-10" rx="7" ry="9" />
+                        </g>
+                    </g>
+                    <circle cx="90" cy="245" r="18" fill="var(--vp-natural-green)" />
+                </svg>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* ============ 2) HİZMETLER ÖNİZLEMESİ ============ *@
+<section id="hizmetler" class="vp-section">
+    <div class="container">
+        <div class="vp-section-head">
+            <h2>Hizmetlerimiz</h2>
+            <p class="vp-muted">Her hizmetin süresi ve ücreti baştan belli; randevu süresi hizmete göre otomatik hesaplanır.</p>
+        </div>
+        <div class="row g-4">
+            @foreach (var s in services)
+            {
+                <div class="col-sm-6 col-lg-4">
+                    <div class="card h-100 vp-card-hover">
+                        <div class="card-body d-flex gap-3">
+                            <span class="vp-icon-badge"><i class="bi @s.Icon"></i></span>
+                            <div>
+                                <h3 class="h5 mb-1">@s.Name</h3>
+                                @* tr-TR kültürü sayesinde "C0" biçimi ₺450 olarak yazılır (D49). *@
+                                <p class="mb-0 vp-muted"><i class="bi bi-clock me-1"></i>@s.Minutes dk · <strong class="vp-text-blue">@s.Price.ToString("C0")</strong></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@* ============ 3) NEDEN VETPATY ============ *@
+<section class="vp-section vp-bg-mint-soft">
+    <div class="container">
+        <div class="vp-section-head">
+            <h2>Neden VetPaty?</h2>
+            <p class="vp-muted">Klinik ziyaretini kolaylaştıran, sağlık geçmişini kaybettirmeyen bir sistem.</p>
+        </div>
+        <div class="row g-4 text-center">
+            <div class="col-sm-6 col-lg-3">
+                <span class="vp-icon-badge vp-icon-badge-lg mb-3"><i class="bi bi-calendar-check"></i></span>
+                <h3 class="h5">Uygun saati anında görün</h3>
+                <p class="vp-muted mb-0">Hekimin mesaisi ve dolu saatler hesaba katılır, çakışan randevu oluşmaz.</p>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <span class="vp-icon-badge vp-icon-badge-lg vp-icon-badge-green mb-3"><i class="bi bi-shield-check"></i></span>
+                <h3 class="h5">Aşı takvimi elinizde</h3>
+                <p class="vp-muted mb-0">Yapılan aşılar ve bir sonraki doz tarihi her hayvan için ayrı tutulur.</p>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <span class="vp-icon-badge vp-icon-badge-lg mb-3"><i class="bi bi-journal-medical"></i></span>
+                <h3 class="h5">Muayene geçmişi tek yerde</h3>
+                <p class="vp-muted mb-0">Tamamlanan randevulara hekim notları eklenir; geçmiş kayıtlar silinmez.</p>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <span class="vp-icon-badge vp-icon-badge-lg vp-icon-badge-green mb-3"><i class="bi bi-robot"></i></span>
+                <h3 class="h5">Yapay zekâ asistanı</h3>
+                <p class="vp-muted mb-0">MCP desteğiyle asistanınıza "Pamuk'un sıradaki aşısı ne zaman?" diye sorabilirsiniz.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* ============ 4) VETERİNER TANITIMI ============ *@
+<section id="veterinerler" class="vp-section">
+    <div class="container">
+        <div class="vp-section-head">
+            <h2>Veterinerlerimiz</h2>
+            <p class="vp-muted">Kedi ve köpeklerden kuş ve tavşanlara kadar, her dosta alanında uzman bir hekim.</p>
+        </div>
+        <div class="row g-4 justify-content-center">
+            @foreach (var v in vets)
+            {
+                <div class="col-sm-6 col-lg-4">
+                    <div class="card h-100 text-center vp-card-hover">
+                        <div class="card-body py-4">
+                            <span class="vp-avatar vp-avatar-@v.Tone mb-3" aria-hidden="true">@v.Initials</span>
+                            <h3 class="h5 mb-2">@v.Name</h3>
+                            <div class="d-flex flex-wrap justify-content-center gap-1">
+                                @foreach (var sp in v.Specialties)
+                                {
+                                    <span class="badge rounded-pill vp-pill">@sp</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@* ============ 5) ÇALIŞMA SAATLERİ + İLETİŞİM ============ *@
+<section id="iletisim" class="vp-section vp-bg-ice">
+    <div class="container">
+        <div class="vp-section-head">
+            <h2>Çalışma Saatleri ve İletişim</h2>
+            <p class="vp-muted">Online randevu çok yakında; şimdilik bize telefonla ulaşabilirsiniz.</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h5 mb-3"><i class="bi bi-clock-history vp-text-blue me-2"></i>Çalışma saatleri</h3>
+                        <ul class="list-group list-group-flush">
+                            @foreach (var h in hours)
+                            {
+                                <li class="list-group-item d-flex justify-content-between px-0">
+                                    <span>@h.Day</span>
+                                    <strong class="@(h.Time == "Kapalı" ? "text-danger" : "")">@h.Time</strong>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h5 mb-3"><i class="bi bi-geo-alt vp-text-green me-2"></i>Bize ulaşın</h3>
+                        <ul class="list-unstyled mb-4">
+                            <li class="mb-2"><i class="bi bi-geo-alt me-2 vp-muted"></i>Serdivan, Sakarya</li>
+                            <li class="mb-2"><i class="bi bi-telephone me-2 vp-muted"></i>0 (264) 000 00 00</li>
+                            <li><i class="bi bi-envelope me-2 vp-muted"></i>iletisim@vetpaty.example</li>
+                        </ul>
+                        <div class="vp-cta p-3 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+                            <span><strong>Acil bir durum mu var?</strong> Çalışma saatleri içinde hemen arayın.</span>
+                            <a class="btn btn-primary" href="tel:+902640000000"><i class="bi bi-telephone me-1"></i>Hemen Ara</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

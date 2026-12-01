@@ -1,47 +1,110 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - VetPaty</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/VetPaty.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">VetPaty</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+@* d-flex + min-vh-100: footer, içerik kısa olsa bile sayfanın en altında kalır (sticky footer). *@
+<body class="d-flex flex-column min-vh-100">
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-lg vp-navbar">
+            <div class="container">
+                <a class="navbar-brand vp-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    @* Pati logosu (inline SVG): Bootstrap Icons'ta pati ikonu yok. *@
+                    <svg class="vp-brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+                        <rect width="32" height="32" rx="9" fill="var(--vp-ocean-blue-dark)" />
+                        <ellipse cx="16" cy="20.5" rx="6" ry="5" fill="#fff" />
+                        <ellipse cx="9" cy="13.5" rx="2.4" ry="3" fill="var(--vp-pastel-green)" />
+                        <ellipse cx="13.5" cy="9.5" rx="2.4" ry="3" fill="#fff" />
+                        <ellipse cx="18.5" cy="9.5" rx="2.4" ry="3" fill="#fff" />
+                        <ellipse cx="23" cy="13.5" rx="2.4" ry="3" fill="var(--vp-pastel-green)" />
+                    </svg>
+                    <span>Vet<span class="vp-brand-accent">Paty</span></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#vpNavbar"
+                        aria-controls="vpNavbar" aria-expanded="false" aria-label="Menüyü aç/kapat">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="collapse navbar-collapse" id="vpNavbar">
+                    @* Henüz ayrı sayfası olmayan bölümler landing içindeki çapalara gider (asp-fragment → /#hizmetler).
+                       Oturum 04–05'te Hizmetler ve Veterinerler kendi sayfalarına bağlanacak. *@
+                    <ul class="navbar-nav mx-lg-auto">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetler</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="veterinerler">Veterinerlerimiz</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="iletisim">İletişim</a>
                         </li>
                     </ul>
+                    @* YER TUTUCU: Oturum 03'te Identity ile giriş durumu ve role göre menüye dönüşecek. *@
+                    <div class="d-flex gap-2 py-2 py-lg-0" title="Üyelik çok yakında açılıyor">
+                        <button type="button" class="btn btn-outline-primary btn-sm" disabled>Giriş Yap</button>
+                        <button type="button" class="btn btn-success btn-sm" disabled>Kayıt Ol</button>
+                    </div>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - VetPaty - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    @* Landing gibi kenardan kenara bölümleri olan sayfalar ViewData["FullWidth"] = true der;
+       diğer sayfalar varsayılan olarak ortalanmış container içinde render edilir. *@
+    <main role="main" class="flex-grow-1">
+        @if (ViewData["FullWidth"] is true)
+        {
+            @RenderBody()
+        }
+        else
+        {
+            <div class="container py-4">
+                @RenderBody()
+            </div>
+        }
+    </main>
+
+    @* Klinik bilgileri şimdilik statik; Oturum 04'te Klinik Ayarları'ndan (ClinicSettingsService) beslenecek. *@
+    <footer class="vp-footer">
+        <div class="container py-5">
+            <div class="row g-4">
+                <div class="col-md-5">
+                    <div class="vp-brand vp-brand-footer mb-2">Vet<span class="vp-brand-accent">Paty</span></div>
+                    <p class="mb-0">Kedi, köpek, kuş ve tavşan dostlarımız için randevu, aşı takibi ve muayene kayıtlarını tek yerde toplayan veteriner kliniği.</p>
+                </div>
+                <div class="col-sm-6 col-md-4">
+                    <h2 class="h6 text-uppercase vp-footer-title">İletişim</h2>
+                    <ul class="list-unstyled mb-0">
+                        <li><i class="bi bi-geo-alt me-2"></i>Serdivan, Sakarya</li>
+                        <li><i class="bi bi-telephone me-2"></i>0 (264) 000 00 00</li>
+                        <li><i class="bi bi-envelope me-2"></i>iletisim@vetpaty.example</li>
+                        <li><i class="bi bi-clock me-2"></i>Hafta içi 09:00–18:00</li>
+                    </ul>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <h2 class="h6 text-uppercase vp-footer-title">Proje</h2>
+                    <ul class="list-unstyled mb-0">
+                        <li>Sakarya Üniversitesi</li>
+                        <li>Web Programlama · 2026–2027 Güz</li>
+                        <li>Canan Bayrakdar · b241200070</li>
+                        <li><a href="https://github.com/cananbayrakdar/VetPaty" target="_blank" rel="noopener"><i class="bi bi-github me-1"></i>GitHub</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="vp-footer-bottom">
+            <div class="container py-3 small">&copy; 2026 VetPaty · Bir ders projesidir; iletişim bilgileri örnektir.</div>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

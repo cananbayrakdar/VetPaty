@@ -1,3 +1,346 @@
+/* =========================================================================
+   VetPaty tema dosyası
+   1) Yazı tipi (Nunito, yerel dosya)
+   2) Palet: --vp- önekli değişkenler (ARCHITECTURE §8, D32)
+   3) Bootstrap 5.3 eşlemesi: Bootstrap'in kendi CSS değişkenleri ezilir (Sass yok)
+   4) Bileşen ayarları: butonlar, kartlar, focus
+   5) Şablondan kalan genel kurallar
+   ========================================================================= */
+
+/* ---------- 1) Yazı tipi -------------------------------------------------
+   Nunito değişken font: tek dosya, 200–1000 arası tüm kalınlıklar.
+   unicode-range sayesinde tarayıcı yalnızca gereken dosyayı indirir:
+   latin-ext dosyası Türkçe ğ, ş, İ ve ₺ karakterlerini içerir. */
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("../lib/nunito/nunito-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("../lib/nunito/nunito-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* ---------- 2) VetPaty paleti ------------------------------------------ */
+  --vp-cloud-white: #F8FAFC;   /* sayfa zemini */
+  --vp-ice-blue: #EAF4FA;      /* açık mavi bölüm zemini */
+  --vp-pastel-green: #B9DFD5;  /* açık yeşil vurgu / bölüm zemini */
+  --vp-ocean-blue: #4D9DBB;    /* ana mavi (dekoratif, ikon, kenarlık) */
+  --vp-natural-green: #438A70; /* ana yeşil (dekoratif, ikon, kenarlık) */
+  --vp-night-blue: #263E50;    /* metin ve başlıklar */
+
+  /* Koyu tonlar: beyaz yazı ile okunabilir kontrast için (WCAG AA ≥ 4.5:1).
+     Yalnızca dolu butonlarda, linklerde ve hover durumlarında kullanılır. */
+  --vp-ocean-blue-dark: #2E7D9A;    /* beyazla ~4.7:1 */
+  --vp-ocean-blue-darker: #256A84;  /* hover / active */
+  --vp-natural-green-dark: #367A62; /* beyazla ~5.1:1 */
+  --vp-natural-green-darker: #2D6651;
+
+  /* ---------- 3) Bootstrap 5.3 eşlemesi ----------------------------------
+     Bootstrap renkleri hem hex hem "r, g, b" biçiminde tutar; .bg-primary,
+     .text-primary gibi yardımcı sınıflar -rgb sürümünü kullanır, ikisi de ezilmeli. */
+  --bs-primary: var(--vp-ocean-blue);
+  --bs-primary-rgb: 77, 157, 187;
+  --bs-success: var(--vp-natural-green);
+  --bs-success-rgb: 67, 138, 112;
+  --bs-light: var(--vp-ice-blue);
+  --bs-light-rgb: 234, 244, 250;
+  --bs-dark: var(--vp-night-blue);
+  --bs-dark-rgb: 38, 62, 80;
+
+  /* Alert, badge vb. için açık zemin / koyu yazı tonları */
+  --bs-primary-bg-subtle: var(--vp-ice-blue);
+  --bs-primary-border-subtle: #BFDCE8;
+  --bs-primary-text-emphasis: var(--vp-ocean-blue-darker);
+  --bs-success-bg-subtle: #E5F3EE;
+  --bs-success-border-subtle: var(--vp-pastel-green);
+  --bs-success-text-emphasis: var(--vp-natural-green-darker);
+
+  /* Sayfa zemini, metin, başlık */
+  --bs-body-bg: var(--vp-cloud-white);
+  --bs-body-bg-rgb: 248, 250, 252;
+  --bs-body-color: var(--vp-night-blue);
+  --bs-body-color-rgb: 38, 62, 80;
+  --bs-emphasis-color: var(--vp-night-blue);
+  --bs-heading-color: var(--vp-night-blue);
+  --bs-secondary-color: rgba(38, 62, 80, 0.7);
+
+  /* Linkler: Ocean Blue açık zeminde okunması zor, koyu ton kullanılır */
+  --bs-link-color: var(--vp-ocean-blue-dark);
+  --bs-link-color-rgb: 46, 125, 154;
+  --bs-link-hover-color: var(--vp-ocean-blue-darker);
+  --bs-link-hover-color-rgb: 37, 106, 132;
+
+  /* Yazı tipi, köşeler, kenarlık, focus halkası */
+  --bs-body-font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bs-border-color: #DCE7EE;
+  --bs-border-radius: 0.6rem;
+  --bs-border-radius-sm: 0.4rem;
+  --bs-border-radius-lg: 0.9rem;
+  --bs-border-radius-xl: 1.25rem;
+  --bs-focus-ring-color: rgba(77, 157, 187, 0.35);
+}
+
+/* ---------- 4) Bileşenler ------------------------------------------------
+   Bootstrap 5.3'te butonlar --bs-primary'yi DEĞİL, kendi --bs-btn-* değişkenlerini okur.
+   Bu yüzden her buton türü ayrıca eşlenir. */
+.btn {
+  --bs-btn-font-weight: 600;
+  --bs-btn-padding-x: 1.1rem;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--vp-ocean-blue-dark);
+  --bs-btn-border-color: var(--vp-ocean-blue-dark);
+  --bs-btn-hover-bg: var(--vp-ocean-blue-darker);
+  --bs-btn-hover-border-color: var(--vp-ocean-blue-darker);
+  --bs-btn-active-bg: var(--vp-ocean-blue-darker);
+  --bs-btn-active-border-color: var(--vp-ocean-blue-darker);
+  --bs-btn-disabled-bg: var(--vp-ocean-blue);
+  --bs-btn-disabled-border-color: var(--vp-ocean-blue);
+  --bs-btn-focus-shadow-rgb: 77, 157, 187;
+}
+
+.btn-success {
+  --bs-btn-bg: var(--vp-natural-green-dark);
+  --bs-btn-border-color: var(--vp-natural-green-dark);
+  --bs-btn-hover-bg: var(--vp-natural-green-darker);
+  --bs-btn-hover-border-color: var(--vp-natural-green-darker);
+  --bs-btn-active-bg: var(--vp-natural-green-darker);
+  --bs-btn-active-border-color: var(--vp-natural-green-darker);
+  --bs-btn-disabled-bg: var(--vp-natural-green);
+  --bs-btn-disabled-border-color: var(--vp-natural-green);
+  --bs-btn-focus-shadow-rgb: 67, 138, 112;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--vp-ocean-blue-dark);
+  --bs-btn-border-color: var(--vp-ocean-blue);
+  --bs-btn-hover-bg: var(--vp-ocean-blue-dark);
+  --bs-btn-hover-border-color: var(--vp-ocean-blue-dark);
+  --bs-btn-active-bg: var(--vp-ocean-blue-darker);
+  --bs-btn-active-border-color: var(--vp-ocean-blue-darker);
+  --bs-btn-focus-shadow-rgb: 77, 157, 187;
+}
+
+.btn-outline-success {
+  --bs-btn-color: var(--vp-natural-green-dark);
+  --bs-btn-border-color: var(--vp-natural-green);
+  --bs-btn-hover-bg: var(--vp-natural-green-dark);
+  --bs-btn-hover-border-color: var(--vp-natural-green-dark);
+  --bs-btn-active-bg: var(--vp-natural-green-darker);
+  --bs-btn-active-border-color: var(--vp-natural-green-darker);
+  --bs-btn-focus-shadow-rgb: 67, 138, 112;
+}
+
+/* Kartlar: beyaz, hafif gölgeli, yumuşak köşe */
+.card {
+  --bs-card-border-color: var(--bs-border-color);
+  --bs-card-bg: #FFFFFF;
+  box-shadow: 0 0.25rem 1rem rgba(38, 62, 80, 0.06);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 800;
+}
+
+/* Bölüm zeminleri: mavi ve yeşil dönüşümlü kullanılır */
+.vp-bg-ice { background-color: var(--vp-ice-blue); }
+.vp-bg-mint { background-color: var(--vp-pastel-green); }
+.vp-bg-mint-soft { background-color: #EEF7F3; } /* Pastel Green'in açık tonu: geniş alanda göz yormaz */
+
+/* Metin yardımcıları (okunabilir koyu tonlar) */
+.vp-text-blue { color: var(--vp-ocean-blue-dark); }
+.vp-text-green { color: var(--vp-natural-green-dark); }
+.vp-muted { color: var(--bs-secondary-color); }
+
+/* ---------- Landing ------------------------------------------------------- */
+.vp-hero {
+  background: linear-gradient(180deg, var(--vp-ice-blue) 0%, var(--vp-cloud-white) 100%);
+}
+
+.vp-hero-art {
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  display: block;
+  margin-inline: auto;
+}
+
+.vp-section {
+  padding-block: 4.5rem;
+}
+
+.vp-section-head {
+  text-align: center;
+  max-width: 640px;
+  margin: 0 auto 2.5rem;
+}
+
+.vp-pill {
+  background-color: var(--vp-ice-blue);
+  color: var(--vp-ocean-blue-darker);
+  font-weight: 700;
+  border: 1px solid #CFE5EF;
+}
+
+.vp-card-hover {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vp-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0.75rem 1.5rem rgba(38, 62, 80, 0.1);
+}
+
+/* Yuvarlatılmış kare ikon kutusu: mavi (varsayılan) veya yeşil */
+.vp-icon-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--bs-border-radius-lg);
+  background-color: var(--vp-ice-blue);
+  color: var(--vp-ocean-blue-dark);
+  font-size: 1.35rem;
+}
+
+.vp-icon-badge-green {
+  background-color: #E5F3EE;
+  color: var(--vp-natural-green-dark);
+}
+
+.vp-icon-badge-lg {
+  width: 4rem;
+  height: 4rem;
+  font-size: 1.75rem;
+}
+
+/* Veteriner baş harf avatarı (fotoğraf yerine) */
+.vp-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  font-weight: 900;
+  font-size: 1.5rem;
+}
+
+.vp-avatar-ice { background-color: var(--vp-ice-blue); color: var(--vp-ocean-blue-darker); }
+.vp-avatar-mint { background-color: var(--vp-pastel-green); color: var(--vp-natural-green-darker); }
+
+.vp-cta {
+  background-color: var(--vp-ice-blue);
+  border-radius: var(--bs-border-radius);
+}
+
+/* Hareket hassasiyeti olan kullanıcılar için kart animasyonu kapatılır */
+@media (prefers-reduced-motion: reduce) {
+  .vp-card-hover, .vp-card-hover:hover { transition: none; transform: none; }
+}
+
+/* Klavye ile gezinmede belirgin focus halkası (şablondaki sabit mavi yerine palet) */
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
+/* ---------- Layout: navbar ------------------------------------------------ */
+.vp-navbar {
+  background-color: rgba(255, 255, 255, 0.95);
+  border-bottom: 1px solid var(--bs-border-color);
+  box-shadow: 0 0.125rem 0.75rem rgba(38, 62, 80, 0.05);
+}
+
+.vp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 900;
+  font-size: 1.4rem;
+  color: var(--vp-night-blue);
+}
+
+.vp-brand-logo {
+  width: 2rem;
+  height: 2rem;
+}
+
+.vp-brand-accent {
+  color: var(--vp-natural-green-dark);
+}
+
+.vp-navbar .nav-link {
+  font-weight: 600;
+  color: var(--vp-night-blue);
+  border-radius: var(--bs-border-radius-sm);
+  padding-inline: 0.85rem !important;
+}
+
+.vp-navbar .nav-link:hover,
+.vp-navbar .nav-link:focus-visible {
+  color: var(--vp-ocean-blue-dark);
+  background-color: var(--vp-ice-blue);
+}
+
+/* Navbar yapışkan (sticky) olduğu için çapa ile gidilen bölüm başlığı navbar'ın altında kalmasın */
+section[id] {
+  scroll-margin-top: 5rem;
+}
+
+/* ---------- Layout: footer ------------------------------------------------ */
+.vp-footer {
+  background-color: var(--vp-night-blue);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.vp-footer li {
+  margin-bottom: 0.35rem;
+}
+
+.vp-footer a {
+  color: var(--vp-pastel-green);
+  text-decoration: none;
+}
+
+.vp-footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.vp-brand-footer {
+  color: #fff;
+}
+
+.vp-brand-footer .vp-brand-accent {
+  color: var(--vp-pastel-green);
+}
+
+.vp-footer-title {
+  color: #fff;
+  letter-spacing: 0.06em;
+}
+
+.vp-footer-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ---------- 5) Şablondan kalan genel kurallar ----------------------------
+   Not: Şablondaki "position:absolute footer + body margin-bottom:60px" yöntemi kaldırıldı;
+   yerine _Layout'taki flexbox (d-flex flex-column min-vh-100) kullanılıyor. */
 html {
   font-size: 14px;
 }
@@ -6,19 +349,6 @@ html {
   html {
     font-size: 16px;
   }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
-}
-
-body {
-  margin-bottom: 60px;
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {

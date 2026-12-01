@@ -1,7 +1,19 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Localization;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+// tr-TR request localization (D49): sayılar "4,5", tarihler "01.12.2026" biçiminde işlenir.
+var trCulture = new CultureInfo("tr-TR");
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    options.DefaultRequestCulture = new RequestCulture(trCulture);
+    options.SupportedCultures = new[] { trCulture };   // sayı ve tarih biçimi
+    options.SupportedUICultures = new[] { trCulture }; // arayüz metinleri
+});
 
 var app = builder.Build();
 
@@ -14,6 +26,10 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Kültürü kullanan her şeyden (model binding, view) önce çalışmalı.
+app.UseRequestLocalization();
+
 app.UseRouting();
 
 app.UseAuthorization();
