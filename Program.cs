@@ -1,10 +1,22 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.EntityFrameworkCore;
+using VetPaty.Data;
+using VetPaty.Models.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Version1: passkey tablosu oluşturulmaz. Giriş ve roller Oturum 03'te eklenecek.
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+        options.Stores.SchemaVersion = IdentitySchemaVersions.Version1)
+    .AddEntityFrameworkStores<ApplicationDbContext>();
 
 // tr-TR request localization (D49): sayılar "4,5", tarihler "01.12.2026" biçiminde işlenir.
 var trCulture = new CultureInfo("tr-TR");
