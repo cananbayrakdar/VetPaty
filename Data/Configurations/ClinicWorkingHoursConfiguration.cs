@@ -19,5 +19,14 @@ public class ClinicWorkingHoursConfiguration : IEntityTypeConfiguration<ClinicWo
         builder.ToTable(t => t.HasCheckConstraint(
             "CK_ClinicWorkingHours_OpenClose",
             "[IsClosed] = 1 OR ([Open] IS NOT NULL AND [Close] IS NOT NULL AND [Open] < [Close])"));
+
+        builder.HasData(
+            new ClinicWorkingHours { Id = 1, ClinicId = 1, DayOfWeek = DayOfWeek.Monday, Open = new TimeOnly(9, 0), Close = new TimeOnly(18, 0) },
+            new ClinicWorkingHours { Id = 2, ClinicId = 1, DayOfWeek = DayOfWeek.Tuesday, Open = new TimeOnly(9, 0), Close = new TimeOnly(18, 0) },
+            new ClinicWorkingHours { Id = 3, ClinicId = 1, DayOfWeek = DayOfWeek.Wednesday, Open = new TimeOnly(9, 0), Close = new TimeOnly(18, 0) },
+            new ClinicWorkingHours { Id = 4, ClinicId = 1, DayOfWeek = DayOfWeek.Thursday, Open = new TimeOnly(9, 0), Close = new TimeOnly(18, 0) },
+            new ClinicWorkingHours { Id = 5, ClinicId = 1, DayOfWeek = DayOfWeek.Friday, Open = new TimeOnly(9, 0), Close = new TimeOnly(18, 0) },
+            new ClinicWorkingHours { Id = 6, ClinicId = 1, DayOfWeek = DayOfWeek.Saturday, Open = new TimeOnly(10, 0), Close = new TimeOnly(14, 0) },
+            new ClinicWorkingHours { Id = 7, ClinicId = 1, DayOfWeek = DayOfWeek.Sunday, IsClosed = true });
     }
 }
