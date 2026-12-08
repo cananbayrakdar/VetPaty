@@ -13,10 +13,21 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Version1: passkey tablosu oluşturulmaz. Giriş ve roller Oturum 03'te eklenecek.
+// Version1: passkey tablosu oluşturulmaz (D64). Parola kuralları varsayılan kalır (D6).
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
-        options.Stores.SchemaVersion = IdentitySchemaVersions.Version1)
+    {
+        options.Stores.SchemaVersion = IdentitySchemaVersions.Version1;
+        options.SignIn.RequireConfirmedAccount = false; // e-posta onayı yok
+    })
     .AddEntityFrameworkStores<ApplicationDbContext>();
+
+// AddIdentity'den sonra gelmeli: onun cookie ayarlarının üzerine yazar.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+});
 
 // tr-TR request localization (D49): sayılar "4,5", tarihler "01.12.2026" biçiminde işlenir.
 var trCulture = new CultureInfo("tr-TR");
@@ -44,7 +55,8 @@ app.UseRequestLocalization();
 
 app.UseRouting();
 
-app.UseAuthorization();
+app.UseAuthentication(); // Kim? Cookie'den HttpContext.User'ı doldurur.
+app.UseAuthorization();  // Girebilir mi? [Authorize] kurallarını uygular.
 
 app.MapStaticAssets();
 
