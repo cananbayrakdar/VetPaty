@@ -100,8 +100,15 @@ public class AccountController : Controller
         }
 
         if (result.IsLockedOut)
-            ModelState.AddModelError(string.Empty,
-                "Çok sayıda hatalı deneme yapıldı. Hesabınız 5 dakika kilitlendi, daha sonra tekrar deneyin.");
+        {
+            // İki tür kilit var: 5 hatalı denemenin 5 dakikalık kilidi ve Admin'in süresiz kilidi
+            // (kullanıcı yönetimi veya arşivlenen veteriner, LockoutEnd = MaxValue). Mesaj buna göre seçilir.
+            var user = await _userManager.FindByEmailAsync(model.Email);
+            var lockedByAdmin = user?.LockoutEnd > DateTimeOffset.UtcNow.AddYears(1);
+            ModelState.AddModelError(string.Empty, lockedByAdmin
+                ? "Hesabınız klinik yönetimi tarafından kapatıldı. Bilgi için klinikle iletişime geçin."
+                : "Çok sayıda hatalı deneme yapıldı. Hesabınız 5 dakika kilitlendi, daha sonra tekrar deneyin.");
+        }
         else
             // Hangisinin yanlış olduğunu söylemiyoruz: e-postanın kayıtlı olup olmadığı sızmasın.
             ModelState.AddModelError(string.Empty, "E-posta veya parola hatalı.");

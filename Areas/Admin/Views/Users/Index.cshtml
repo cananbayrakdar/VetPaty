@@ -1,0 +1,95 @@
+@model List<UserListItem>
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    var search = ViewData["Search"] as string;
+    var role = ViewData["Role"] as string;
+    var currentUserId = ViewData["CurrentUserId"] as string;
+    var roleNames = new Dictionary<string, string>
+    {
+        [AppRoles.Admin] = "Admin",
+        [AppRoles.Veterinarian] = "Veteriner",
+        [AppRoles.Member] = "Üye",
+    };
+}
+
+<partial name="_AdminNav" />
+
+<h2 class="h5 mb-3">Kullanıcılar</h2>
+
+@* GET formu: filtreler adres çubuğuna yazılır (?search=...&role=...). Veri değiştirmediği için antiforgery gerekmez. *@
+<form method="get" class="row g-2 mb-3">
+    <div class="col-sm-6 col-md-5">
+        <input name="search" value="@search" class="form-control form-control-sm" placeholder="Ad, soyad veya e-posta ara" />
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <select name="role" class="form-select form-select-sm">
+            <option value="">Tüm roller</option>
+            @foreach (var r in roleNames)
+            {
+                <option value="@r.Key" selected="@(role == r.Key)">@r.Value</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-2 col-md-2">
+        <button type="submit" class="btn btn-primary btn-sm w-100">Filtrele</button>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle bg-white">
+        <thead>
+            <tr><th>Ad Soyad</th><th>E-posta</th><th>Rol</th><th>Durum</th><th class="text-end">İşlem</th></tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-body-secondary">Kullanıcı bulunamadı.</td></tr>
+            }
+            @foreach (var u in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@u.FullName</td>
+                    <td>@u.Email</td>
+                    <td>
+                        @foreach (var r in u.Roles)
+                        {
+                            <span class="badge text-bg-light border">@roleNames.GetValueOrDefault(r, r)</span>
+                        }
+                    </td>
+                    <td>
+                        @if (u.IsLocked)
+                        {
+                            <span class="badge text-bg-danger">Kilitli</span>
+                            @if (u.LockoutEnd < DateTimeOffset.MaxValue)
+                            {
+                                <div class="small text-body-secondary">@u.LockoutEnd?.ToLocalTime().ToString("dd.MM.yyyy HH:mm")'e kadar</div>
+                            }
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-success">Açık</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (u.Id == currentUserId)
+                        {
+                            <span class="small text-body-secondary">(siz)</span>
+                        }
+                        else if (u.IsLocked)
+                        {
+                            <form asp-action="Unlock" asp-route-id="@u.Id" asp-route-search="@search" asp-route-role="@role" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-success btn-sm">Kilidi aç</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="Lock" asp-route-id="@u.Id" asp-route-search="@search" asp-route-role="@role" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Kilitle</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

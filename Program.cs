@@ -19,6 +19,8 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddScoped<ICatalogService, CatalogService>();
 builder.Services.AddScoped<IClinicSettingsService, ClinicSettingsService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IVeterinarianService, VeterinarianService>();
+builder.Services.AddScoped<IUserAdminService, UserAdminService>();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -45,6 +47,11 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LogoutPath = "/Account/Logout";
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
+
+// Cookie her 1 dakikada bir veritabanıyla doğrulanır (varsayılan 30 dk). Kilitlenen veya arşivlenen
+// kullanıcının açık oturumu en geç 1 dakikada sonlanır; ad/rol değişikliği de bu sürede navbar'a yansır.
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
 
 // tr-TR request localization (D49): sayılar "4,5", tarihler "01.12.2026" biçiminde işlenir.
 var trCulture = new CultureInfo("tr-TR");

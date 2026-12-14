@@ -1,0 +1,53 @@
+@model List<VetPaty.Dtos.Veterinarians.VeterinarianPublicDto>
+@{
+    ViewData["Title"] = "Veterinerlerimiz";
+    var specialties = ViewData["Specialties"] as List<VetPaty.Dtos.Catalog.SpecialtyListItem> ?? new();
+    var selected = ViewData["SpecialtyId"] as int?;
+}
+
+<div class="vp-section-head">
+    <h1 class="h2">Veterinerlerimiz</h1>
+    <p class="vp-muted">Uzmanlık alanına göre filtreleyin.</p>
+</div>
+
+@* Uzmanlık filtresi: her buton /Veterinarians?specialtyId=X adresine gider; sorgu serviste LINQ ile süzülür. *@
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-sm @(selected is null ? "btn-primary" : "btn-outline-primary")" asp-action="Index">Tümü</a>
+    @foreach (var s in specialties)
+    {
+        <a class="btn btn-sm @(selected == s.Id ? "btn-primary" : "btn-outline-primary")" asp-action="Index" asp-route-specialtyId="@s.Id">@s.Name</a>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="text-body-secondary">Bu uzmanlık alanında çalışan veterinerimiz yok.</p>
+}
+
+<div class="row g-4">
+    @for (var i = 0; i < Model.Count; i++)
+    {
+        var v = Model[i];
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 vp-card-hover">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <span class="vp-avatar vp-avatar-@(i % 2 == 0 ? "ice" : "mint")" aria-hidden="true">@v.Initials</span>
+                        <h2 class="h5 mb-0">@v.FullName</h2>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mb-3">
+                        @foreach (var sp in v.Specialties)
+                        {
+                            <span class="badge rounded-pill vp-pill">@sp</span>
+                        }
+                    </div>
+                    @if (v.Bio is not null)
+                    {
+                        <p class="vp-muted">@v.Bio</p>
+                    }
+                    <p class="small mb-0"><strong>Hizmetler:</strong> @string.Join(", ", v.Services)</p>
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -7,8 +7,8 @@
     {
         (Title: "Bekleyen randevu", Value: Model.PendingAppointments, Icon: "bi-hourglass-split", Color: "warning", Controller: (string?)null),
         (Title: "Bugünkü randevu", Value: Model.TodayAppointments, Icon: "bi-calendar-day", Color: "primary", Controller: (string?)null),
-        (Title: "Aktif veteriner", Value: Model.ActiveVeterinarians, Icon: "bi-person-badge", Color: "success", Controller: (string?)null),
-        (Title: "Üye", Value: Model.Members, Icon: "bi-people", Color: "primary", Controller: (string?)null),
+        (Title: "Aktif veteriner", Value: Model.ActiveVeterinarians, Icon: "bi-person-badge", Color: "success", Controller: (string?)"Veterinarians"),
+        (Title: "Üye", Value: Model.Members, Icon: "bi-people", Color: "primary", Controller: (string?)"Users"),
         (Title: "Kayıtlı hayvan", Value: Model.ActivePets, Icon: "bi-heart", Color: "success", Controller: (string?)null),
         (Title: "Aktif hizmet", Value: Model.ActiveServices, Icon: "bi-clipboard2-pulse", Color: "primary", Controller: (string?)"ClinicServices"),
     };
@@ -49,7 +49,11 @@
     <a class="list-group-item list-group-item-action" asp-controller="ClinicSettings" asp-action="Edit">
         <i class="bi bi-building-gear me-2"></i>Klinik Ayarları <span class="text-body-secondary small">– iletişim bilgileri ve çalışma saatleri</span>
     </a>
-    <span class="list-group-item disabled"><i class="bi bi-person-badge me-2"></i>Veterinerler, mesai ve izinler</span>
-    <span class="list-group-item disabled"><i class="bi bi-people me-2"></i>Kullanıcılar</span>
+    <a class="list-group-item list-group-item-action" asp-controller="Veterinarians" asp-action="Index">
+        <i class="bi bi-person-badge me-2"></i>Veterinerler <span class="text-body-secondary small">– hesaplar, uzmanlık ve hizmetler, mesai ve izinler</span>
+    </a>
+    <a class="list-group-item list-group-item-action" asp-controller="Users" asp-action="Index">
+        <i class="bi bi-people me-2"></i>Kullanıcılar <span class="text-body-secondary small">– roller, hesap kilitleme</span>
+    </a>
     <span class="list-group-item disabled"><i class="bi bi-calendar-check me-2"></i>Randevular</span>
 </div>

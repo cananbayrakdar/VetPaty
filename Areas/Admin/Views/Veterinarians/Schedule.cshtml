@@ -1,0 +1,151 @@
+@model VetScheduleViewModel
+@{
+    var vet = Model.Veterinarian;
+    ViewData["Title"] = "Mesai ve İzinler";
+
+    // Mesailer Pazartesi'den başlayarak, gün içinde saate göre.
+    var availabilities = vet.Availabilities
+        .OrderBy(a => a.DayOfWeek.MondayFirstIndex()).ThenBy(a => a.StartTime).ToList();
+    var timeOffs = vet.TimeOffs.OrderBy(t => t.StartDateTime).ToList();
+    var days = Enum.GetValues<DayOfWeek>().OrderBy(d => d.MondayFirstIndex());
+}
+
+<partial name="_AdminNav" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 mb-0">Dr. @vet.User.FirstName @vet.User.LastName – mesai ve izinler</h2>
+    <a asp-action="Index" class="btn btn-link btn-sm">← Veterinerler</a>
+</div>
+
+<div class="row g-4">
+    @* ============ Haftalık mesai (F5) ============ *@
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h3 class="h6 mb-3"><i class="bi bi-calendar-week me-2"></i>Haftalık mesai</h3>
+                @if (availabilities.Count == 0)
+                {
+                    <p class="text-body-secondary small">Henüz mesai yok; bu veterinere randevu alınamaz.</p>
+                }
+                else
+                {
+                    <table class="table table-sm align-middle">
+                        <tbody>
+                            @foreach (var a in availabilities)
+                            {
+                                <tr>
+                                    <td>@a.DayOfWeek.ToTurkish()</td>
+                                    <td>@a.StartTime.ToString("HH:mm") – @a.EndTime.ToString("HH:mm")</td>
+                                    <td class="text-end">
+                                        <form asp-action="DeleteAvailability" asp-route-id="@vet.Id" asp-route-availabilityId="@a.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Mesaiyi sil"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+
+                <h4 class="h6 mt-4">Mesai ekle</h4>
+                <form asp-action="AddAvailability" asp-route-id="@vet.Id" method="post" novalidate>
+                    @Html.ValidationMessage(nameof(Model.NewAvailability), new { @class = "text-danger small d-block mb-2 vp-pre-line" })
+                    <div class="row g-2 align-items-start">
+                        <div class="col-sm-4">
+                            <select asp-for="NewAvailability.DayOfWeek" class="form-select form-select-sm">
+                                @foreach (var d in days)
+                                {
+                                    <option value="@d" selected="@(Model.NewAvailability.DayOfWeek == d)">@d.ToTurkish()</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-sm-3">
+                            @* step="900": 15 dakikalık adımlar (saniye cinsinden) *@
+                            <input asp-for="NewAvailability.StartTime" type="time" step="900" class="form-control form-control-sm" />
+                            <span asp-validation-for="NewAvailability.StartTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-3">
+                            <input asp-for="NewAvailability.EndTime" type="time" step="900" class="form-control form-control-sm" />
+                            <span asp-validation-for="NewAvailability.EndTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-2">
+                            <button type="submit" class="btn btn-success btn-sm w-100">Ekle</button>
+                        </div>
+                    </div>
+                    <div class="form-text">Klinik saatleri içinde, 15 dakikalık adımlarla. Öğle arası için iki ayrı satır girin.</div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    @* ============ İzinler (Ö4) ============ *@
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h3 class="h6 mb-3"><i class="bi bi-airplane me-2"></i>İzinler</h3>
+                @if (timeOffs.Count == 0)
+                {
+                    <p class="text-body-secondary small">Kayıtlı izin yok.</p>
+                }
+                else
+                {
+                    <table class="table table-sm align-middle">
+                        <tbody>
+                            @foreach (var t in timeOffs)
+                            {
+                                var past = t.EndDateTime <= DateTime.Now;
+                                <tr class="@(past ? "text-body-secondary" : "")">
+                                    <td>
+                                        @t.StartDateTime.ToString("dd.MM.yyyy HH:mm") – @t.EndDateTime.ToString("dd.MM.yyyy HH:mm")
+                                        @if (t.Reason is not null)
+                                        {
+                                            <div class="small text-body-secondary">@t.Reason</div>
+                                        }
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        @if (!past)
+                                        {
+                                            <a class="btn btn-outline-primary btn-sm" asp-action="EditTimeOff" asp-route-id="@vet.Id" asp-route-timeOffId="@t.Id" aria-label="İzni düzenle"><i class="bi bi-pencil"></i></a>
+                                        }
+                                        <form asp-action="DeleteTimeOff" asp-route-id="@vet.Id" asp-route-timeOffId="@t.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="İzni sil"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+
+                <h4 class="h6 mt-4">İzin ekle</h4>
+                <form asp-action="AddTimeOff" asp-route-id="@vet.Id" method="post" novalidate>
+                    @Html.ValidationMessage(nameof(Model.NewTimeOff), new { @class = "text-danger small d-block mb-2 vp-pre-line" })
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <label asp-for="NewTimeOff.StartDateTime" class="form-label small mb-1"></label>
+                            <input asp-for="NewTimeOff.StartDateTime" type="datetime-local" step="900" class="form-control form-control-sm" />
+                            <span asp-validation-for="NewTimeOff.StartDateTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="NewTimeOff.EndDateTime" class="form-label small mb-1"></label>
+                            <input asp-for="NewTimeOff.EndDateTime" type="datetime-local" step="900" class="form-control form-control-sm" />
+                            <span asp-validation-for="NewTimeOff.EndDateTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <input asp-for="NewTimeOff.Reason" class="form-control form-control-sm" placeholder="Açıklama (isteğe bağlı), ör. Kongre" />
+                            <span asp-validation-for="NewTimeOff.Reason" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-success btn-sm">İzin ekle</button>
+                        </div>
+                    </div>
+                    <div class="form-text">Aralıkta bekleyen veya onaylı randevu varsa izin eklenmez.</div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

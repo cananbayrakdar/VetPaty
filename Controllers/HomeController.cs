@@ -10,11 +10,13 @@ public class HomeController : Controller
 {
     private readonly ICatalogService _catalog;
     private readonly IClinicSettingsService _settings;
+    private readonly IVeterinarianService _vets;
 
-    public HomeController(ICatalogService catalog, IClinicSettingsService settings)
+    public HomeController(ICatalogService catalog, IClinicSettingsService settings, IVeterinarianService vets)
     {
         _catalog = catalog;
         _settings = settings;
+        _vets = vets;
     }
 
     // Landing artık statik dizilerden değil servislerden beslenir (D59). Arşivdeki hizmetler gösterilmez.
@@ -23,6 +25,7 @@ public class HomeController : Controller
         var model = new HomeIndexViewModel
         {
             Services = await _catalog.GetServicesAsync(includeArchived: false),
+            Veterinarians = await _vets.GetPublicListAsync(specialtyId: null),
             Clinic = await _settings.GetAsync()
         };
         return View(model);

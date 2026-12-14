@@ -1,0 +1,57 @@
+@model VeterinarianInput
+@{
+    // Seçenekler controller'daki LoadOptionsAsync'ten gelir.
+    var specialties = ViewData["Specialties"] as List<(int Id, string Name)> ?? new();
+    var services = ViewData["Services"] as List<(int Id, string Name)> ?? new();
+}
+@* Create ve Edit'in ortak alanları (parola alanları yalnızca Create'te). *@
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6">
+        <label asp-for="FirstName" class="form-label"></label>
+        <input asp-for="FirstName" class="form-control" />
+        <span asp-validation-for="FirstName" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="LastName" class="form-label"></label>
+        <input asp-for="LastName" class="form-control" />
+        <span asp-validation-for="LastName" class="text-danger small"></span>
+    </div>
+</div>
+<div class="mb-3">
+    <label asp-for="Email" class="form-label"></label>
+    <input asp-for="Email" class="form-control" autocomplete="off" />
+    <span asp-validation-for="Email" class="text-danger small"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Bio" class="form-label"></label>
+    <textarea asp-for="Bio" class="form-control" rows="3"></textarea>
+    <div class="form-text">Herkese açık veteriner sayfasında görünür.</div>
+    <span asp-validation-for="Bio" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-4">
+    @* Checkbox listesi: her kutunun name'i aynı (SpecialtyIds), value'su farklı → List<int> SpecialtyIds. *@
+    <div class="col-md-6">
+        <label class="form-label fw-semibold">Uzmanlık alanları</label>
+        @foreach (var s in specialties)
+        {
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="SpecialtyIds" value="@s.Id" id="sp-@s.Id"
+                       checked="@Model.SpecialtyIds.Contains(s.Id)" />
+                <label class="form-check-label" for="sp-@s.Id">@s.Name</label>
+            </div>
+        }
+    </div>
+    <div class="col-md-6">
+        <label class="form-label fw-semibold">Verdiği hizmetler</label>
+        @foreach (var s in services)
+        {
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="ServiceIds" value="@s.Id" id="sv-@s.Id"
+                       checked="@Model.ServiceIds.Contains(s.Id)" />
+                <label class="form-check-label" for="sv-@s.Id">@s.Name</label>
+            </div>
+        }
+    </div>
+</div>

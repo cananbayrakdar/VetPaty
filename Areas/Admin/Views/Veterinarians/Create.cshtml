@@ -1,0 +1,40 @@
+@model VeterinarianCreateInput
+@{
+    ViewData["Title"] = "Yeni Veteriner";
+}
+
+<partial name="_AdminNav" />
+
+<div class="row">
+    <div class="col-lg-9">
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-1">Yeni veteriner</h2>
+                <p class="small text-body-secondary mb-3">Hesap (Veteriner rolüyle) ve meslek profili birlikte oluşturulur. Mesai bir sonraki adımda girilir.</p>
+                <form asp-action="Create" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger vp-pre-line" role="alert"></div>
+                    <partial name="_Form" model="Model" />
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                            <div class="form-text">Büyük harf, küçük harf, rakam ve sembol içermeli.</div>
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="ConfirmPassword" class="form-label"></label>
+                            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success">Kaydet ve mesaiye geç</button>
+                    <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

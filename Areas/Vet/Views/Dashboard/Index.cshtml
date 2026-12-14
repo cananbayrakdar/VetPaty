@@ -1,0 +1,70 @@
+@model Veterinarian
+@{
+    ViewData["Title"] = "Veteriner Paneli";
+    var availabilities = Model.Availabilities
+        .OrderBy(a => a.DayOfWeek.MondayFirstIndex()).ThenBy(a => a.StartTime)
+        .GroupBy(a => a.DayOfWeek).ToList();
+    // Yalnızca bitmemiş izinler: geçmiş izinler panelde kalabalık yapmasın.
+    var timeOffs = Model.TimeOffs.Where(t => t.EndDateTime > DateTime.Now).OrderBy(t => t.StartDateTime).ToList();
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <h1 class="h4 mb-0"><i class="bi bi-clipboard2-pulse me-2"></i>Veteriner Paneli</h1>
+    <span class="text-body-secondary">Dr. @Model.User.FirstName @Model.User.LastName</span>
+</div>
+
+<div class="alert alert-info small">
+    <i class="bi bi-info-circle me-1"></i>Mesai ve izinleriniz klinik yönetimi (Admin) tarafından düzenlenir. Değişiklik için yönetimle iletişime geçin.
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h2 class="h6 mb-3"><i class="bi bi-calendar-week me-2"></i>Haftalık mesaim</h2>
+                @if (availabilities.Count == 0)
+                {
+                    <p class="text-body-secondary small mb-0">Tanımlı mesainiz yok.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var day in availabilities)
+                        {
+                            <li class="list-group-item d-flex justify-content-between px-0">
+                                <span>@day.Key.ToTurkish()</span>
+                                <strong>@string.Join(", ", day.Select(a => $"{a.StartTime:HH:mm}–{a.EndTime:HH:mm}"))</strong>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h2 class="h6 mb-3"><i class="bi bi-airplane me-2"></i>Yaklaşan izinlerim</h2>
+                @if (timeOffs.Count == 0)
+                {
+                    <p class="text-body-secondary small mb-0">Yaklaşan izniniz yok.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var t in timeOffs)
+                        {
+                            <li class="list-group-item px-0">
+                                <strong>@t.StartDateTime.ToString("dd.MM.yyyy HH:mm") – @t.EndDateTime.ToString("dd.MM.yyyy HH:mm")</strong>
+                                @if (t.Reason is not null)
+                                {
+                                    <div class="small text-body-secondary">@t.Reason</div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>

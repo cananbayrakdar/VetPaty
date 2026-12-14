@@ -3,7 +3,6 @@ using VetPaty.Common;
 using VetPaty.Data;
 using VetPaty.Dtos.Catalog;
 using VetPaty.Models.Entities;
-using VetPaty.Models.Enums;
 
 namespace VetPaty.Services;
 
@@ -74,7 +73,7 @@ public class CatalogService : ICatalogService
         if (service is null)
             return ServiceResult<DeleteOutcome>.Fail(ServiceErrorType.NotFound, "Hizmet bulunamadı.");
 
-        var upcoming = await UpcomingAppointmentsTextAsync(_db.Appointments.Where(a => a.ClinicServiceId == id));
+        var upcoming = await _db.Appointments.Where(a => a.ClinicServiceId == id).UpcomingLinesAsync();
         if (upcoming.Count > 0)
             return ServiceResult<DeleteOutcome>.Fail(ServiceErrorType.Conflict,
                 $"'{service.Name}' hizmetine bağlı {upcoming.Count} ileri tarihli randevu var. " +
@@ -170,21 +169,6 @@ public class CatalogService : ICatalogService
     }
 
     // ===================== Yardımcılar =====================
-
-    // A8: ileri tarihli Pending/Approved randevuları "• 15.12.2026 10:00 – Pamuk (Dr. Elif Yılmaz)" biçiminde listeler.
-    // Veteriner ve hayvan arşivlemede de (Oturum 05–06) aynı kural geçerli olacak.
-    private static async Task<List<string>> UpcomingAppointmentsTextAsync(IQueryable<Appointment> appointments)
-    {
-        var now = DateTime.Now; // yerel saat (D25)
-        var rows = await appointments
-            .Where(a => (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved)
-                        && a.StartTime > now)
-            .OrderBy(a => a.StartTime)
-            .Select(a => new { a.StartTime, Pet = a.Pet.Name, a.Veterinarian.User.FirstName, a.Veterinarian.User.LastName })
-            .ToListAsync();
-
-        return rows.Select(r => $"• {r.StartTime:dd.MM.yyyy HH:mm} – {r.Pet} (Dr. {r.FirstName} {r.LastName})").ToList();
-    }
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

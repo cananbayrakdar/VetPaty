@@ -17,14 +17,6 @@
     };
     string IconFor(string name) => serviceIcons.GetValueOrDefault(name, "bi-heart-pulse");
 
-    // GEÇİCİ STATİK VERİ: Oturum 05'te VeterinarianService'ten gelecek.
-    var vets = new[]
-    {
-        (Initials: "EY", Name: "Dr. Elif Yılmaz", Specialties: new[] { "İç Hastalıkları", "Aşı" }, Tone: "ice"),
-        (Initials: "MK", Name: "Dr. Mert Kaya", Specialties: new[] { "Cerrahi", "Ortopedi" }, Tone: "mint"),
-        (Initials: "ZD", Name: "Dr. Zeynep Demir", Specialties: new[] { "Egzotik Hayvanlar", "Dermatoloji" }, Tone: "ice"),
-    };
-
     var clinic = Model.Clinic;
     // tel: linki için yalnızca rakamlar: "0 (264) 000 00 00" → "02640000000"
     var phoneDigits = new string(clinic.Phone.Where(char.IsDigit).ToArray());
@@ -156,13 +148,15 @@
             <p class="vp-muted">Kedi ve köpeklerden kuş ve tavşanlara kadar, her dosta alanında uzman bir hekim.</p>
         </div>
         <div class="row g-4 justify-content-center">
-            @foreach (var v in vets)
+            @* VeterinarianService.GetPublicListAsync: yalnızca aktif veterinerler (D59). Avatar rengi sırayla değişir. *@
+            @for (var i = 0; i < Model.Veterinarians.Count; i++)
             {
+                var v = Model.Veterinarians[i];
                 <div class="col-sm-6 col-lg-4">
                     <div class="card h-100 text-center vp-card-hover">
                         <div class="card-body py-4">
-                            <span class="vp-avatar vp-avatar-@v.Tone mb-3" aria-hidden="true">@v.Initials</span>
-                            <h3 class="h5 mb-2">@v.Name</h3>
+                            <span class="vp-avatar vp-avatar-@(i % 2 == 0 ? "ice" : "mint") mb-3" aria-hidden="true">@v.Initials</span>
+                            <h3 class="h5 mb-2">@v.FullName</h3>
                             <div class="d-flex flex-wrap justify-content-center gap-1">
                                 @foreach (var sp in v.Specialties)
                                 {
@@ -173,6 +167,9 @@
                     </div>
                 </div>
             }
+        </div>
+        <div class="text-center mt-4">
+            <a class="btn btn-outline-primary" asp-controller="Veterinarians" asp-action="Index">Tüm veterinerler ve uzmanlık filtresi</a>
         </div>
     </div>
 </section>

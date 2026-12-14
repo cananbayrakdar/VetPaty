@@ -1,0 +1,41 @@
+@model TimeOffInput
+@{
+    ViewData["Title"] = "İzni Düzenle";
+    var id = ViewContext.RouteData.Values["id"];
+}
+
+<partial name="_AdminNav" />
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">@ViewData["VetName"] – izni düzenle</h2>
+                <form asp-action="EditTimeOff" asp-route-id="@id" asp-route-timeOffId="@Context.Request.Query["timeOffId"]" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger vp-pre-line" role="alert"></div>
+                    <div class="mb-3">
+                        <label asp-for="StartDateTime" class="form-label"></label>
+                        <input asp-for="StartDateTime" type="datetime-local" step="900" class="form-control" />
+                        <span asp-validation-for="StartDateTime" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="EndDateTime" class="form-label"></label>
+                        <input asp-for="EndDateTime" type="datetime-local" step="900" class="form-control" />
+                        <span asp-validation-for="EndDateTime" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="Reason" class="form-label"></label>
+                        <input asp-for="Reason" class="form-control" />
+                        <span asp-validation-for="Reason" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                    <a asp-action="Schedule" asp-route-id="@id" class="btn btn-link">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

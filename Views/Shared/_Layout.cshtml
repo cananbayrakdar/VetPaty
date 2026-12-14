@@ -31,8 +31,8 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="vpNavbar">
-                    @* Henüz ayrı sayfası olmayan bölümler landing içindeki çapalara gider (asp-fragment → /#hizmetler).
-                       Oturum 04–05'te Hizmetler ve Veterinerler kendi sayfalarına bağlanacak. *@
+                    @* Hizmetler ve İletişim landing içindeki çapalara gider (asp-fragment → /#hizmetler);
+                       Veterinerlerimiz kendi sayfasına (uzmanlık filtresiyle). *@
                     <ul class="navbar-nav mx-lg-auto">
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
@@ -41,7 +41,7 @@
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetler</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="veterinerler">Veterinerlerimiz</a>
+                            <a class="nav-link" asp-area="" asp-controller="Veterinarians" asp-action="Index">Veterinerlerimiz</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="iletisim">İletişim</a>
