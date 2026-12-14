@@ -338,6 +338,13 @@ section[id] {
   color: rgba(255, 255, 255, 0.6);
 }
 
+/* ---------- Formlar --------------------------------------------------------
+   asp-validation-summary hata yokken "validation-summary-valid" sınıfını alır;
+   alert kutusu boş görünmesin diye gizlenir. jQuery validation hata bulunca sınıfı değiştirir. */
+.validation-summary-valid {
+  display: none;
+}
+
 /* ---------- 5) Şablondan kalan genel kurallar ----------------------------
    Not: Şablondaki "position:absolute footer + body margin-bottom:60px" yöntemi kaldırıldı;
    yerine _Layout'taki flexbox (d-flex flex-column min-vh-100) kullanılıyor. */

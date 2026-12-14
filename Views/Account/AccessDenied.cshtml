@@ -1,0 +1,13 @@
+@{
+    ViewData["Title"] = "Erişim Engellendi";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6 text-center py-5">
+        <i class="bi bi-shield-lock display-3 text-warning"></i>
+        <h1 class="h3 mt-3">Bu sayfaya erişim yetkiniz yok</h1>
+        <p class="text-body-secondary">Giriş yaptığınız hesabın rolü bu sayfayı görüntülemeye yetmiyor.
+            Farklı bir hesapla girmeniz gerekiyorsa önce çıkış yapın.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Ana sayfaya dön</a>
+    </div>
+</div>

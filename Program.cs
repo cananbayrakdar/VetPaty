@@ -2,7 +2,9 @@ using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using VetPaty.Common;
 using VetPaty.Data;
+using VetPaty.Data.Seed;
 using VetPaty.Models.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,8 +20,15 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version1;
         options.SignIn.RequireConfirmedAccount = false; // e-posta onayı yok
+
+        // Kaba kuvvet (brute force) koruması. Değerler Identity varsayılanı; görünür olsun diye açık yazıldı.
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+        options.Lockout.AllowedForNewUsers = true;
     })
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddErrorDescriber<TurkishIdentityErrorDescriber>()            // Türkçe hata mesajları
+    .AddClaimsPrincipalFactory<AppUserClaimsPrincipalFactory>();   // cookie'ye ad soyad claim'i
 
 // AddIdentity'den sonra gelmeli: onun cookie ayarlarının üzerine yazar.
 builder.Services.ConfigureApplicationCookie(options =>
@@ -65,5 +74,11 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// Seed: roller her açılışta kontrol edilir; kullanıcılar yalnızca hiç kullanıcı yoksa eklenir.
+// DbContext scoped bir servis: istek dışında kullanmak için elle bir scope açıyoruz.
+using (var scope = app.Services.CreateScope())
+{
+    await DbSeeder.SeedAsync(scope.ServiceProvider);
+}
 
 app.Run();

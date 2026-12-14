@@ -47,11 +47,8 @@
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="iletisim">İletişim</a>
                         </li>
                     </ul>
-                    @* YER TUTUCU: Oturum 03'te Identity ile giriş durumu ve role göre menüye dönüşecek. *@
-                    <div class="d-flex gap-2 py-2 py-lg-0" title="Üyelik çok yakında açılıyor">
-                        <button type="button" class="btn btn-outline-primary btn-sm" disabled>Giriş Yap</button>
-                        <button type="button" class="btn btn-success btn-sm" disabled>Kayıt Ol</button>
-                    </div>
+                    @* Giriş/Kayıt ya da ad soyad + role göre menü + Çıkış. *@
+                    <partial name="_LoginPartial" />
                 </div>
             </div>
         </nav>
@@ -60,6 +57,16 @@
     @* Landing gibi kenardan kenara bölümleri olan sayfalar ViewData["FullWidth"] = true der;
        diğer sayfalar varsayılan olarak ortalanmış container içinde render edilir. *@
     <main role="main" class="flex-grow-1">
+        @* İşlem sonrası tek seferlik mesaj (Post/Redirect/Get): TempData bir sonraki istekte okunup silinir. *@
+        @if (TempData["Success"] is string successMessage)
+        {
+            <div class="container pt-3">
+                <div class="alert alert-success alert-dismissible fade show mb-0" role="alert">
+                    <i class="bi bi-check-circle me-2"></i>@successMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            </div>
+        }
         @if (ViewData["FullWidth"] is true)
         {
             @RenderBody()
