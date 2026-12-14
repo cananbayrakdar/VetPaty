@@ -15,7 +15,7 @@
                 @if (User.IsInRole(AppRoles.Admin))
                 {
                     <li><h6 class="dropdown-header">Yönetici</h6></li>
-                    <li><span class="dropdown-item disabled"><i class="bi bi-speedometer2 me-2"></i>Admin Paneli</span></li>
+                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2 me-2"></i>Admin Paneli</a></li>
                 }
                 @if (User.IsInRole(AppRoles.Veterinarian))
                 {

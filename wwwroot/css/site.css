@@ -345,6 +345,11 @@ section[id] {
   display: none;
 }
 
+/* Servisten gelen çok satırlı mesajlar (ör. engelleyen randevuların listesi): \n satır sonu olarak görünür. */
+.vp-pre-line {
+  white-space: pre-line;
+}
+
 /* ---------- 5) Şablondan kalan genel kurallar ----------------------------
    Not: Şablondaki "position:absolute footer + body margin-bottom:60px" yöntemi kaldırıldı;
    yerine _Layout'taki flexbox (d-flex flex-column min-vh-100) kullanılıyor. */

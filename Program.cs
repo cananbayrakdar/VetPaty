@@ -6,11 +6,19 @@ using VetPaty.Common;
 using VetPaty.Data;
 using VetPaty.Data.Seed;
 using VetPaty.Models.Entities;
+using VetPaty.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+    TurkishModelBindingMessages.Apply(options.ModelBindingMessageProvider));
+
+// Servis katmanı (S9). Scoped: her HTTP isteği kendi örneğini alır, DbContext ile aynı ömür.
+// Controller "ICatalogService" ister, DI konteyneri CatalogService verir.
+builder.Services.AddScoped<ICatalogService, CatalogService>();
+builder.Services.AddScoped<IClinicSettingsService, ClinicSettingsService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -68,6 +76,13 @@ app.UseAuthentication(); // Kim? Cookie'den HttpContext.User'ı doldurur.
 app.UseAuthorization();  // Girebilir mi? [Authorize] kurallarını uygular.
 
 app.MapStaticAssets();
+
+// Area rotası önce gelmeli: /Admin → Areas/Admin, DashboardController.Index.
+// {area:exists} yalnızca gerçekten var olan area adlarıyla eşleşir.
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
+    .WithStaticAssets();
 
 app.MapControllerRoute(
     name: "default",

@@ -1,20 +1,23 @@
-﻿@{
+﻿@using VetPaty.Common
+@model VetPaty.Models.ViewModels.HomeIndexViewModel
+@{
     ViewData["Title"] = "Ana Sayfa";
     ViewData["FullWidth"] = true; // bölümler kenardan kenara; container'ları her bölüm kendisi açar
 
-    // GEÇİCİ STATİK VERİ: Veritabanı Oturum 02'de gelecek.
-    // Oturum 04'te hizmetler CatalogService'ten, Oturum 05'te veterinerler VeterinarianService'ten,
-    // çalışma saatleri ClinicSettingsService'ten bir ViewModel ile beslenecek.
-    var services = new[]
+    // Hizmetler ve klinik bilgileri servislerden gelir (D59). Veritabanında ikon alanı yok:
+    // bilinen hizmetlerin ikonu bu sözlükten, Admin'in eklediği yeni hizmetler varsayılan ikonu alır.
+    var serviceIcons = new Dictionary<string, string>
     {
-        (Icon: "bi-clipboard2-pulse", Name: "Genel Muayene", Minutes: 30, Price: 450m),
-        (Icon: "bi-shield-plus", Name: "Aşı Uygulaması", Minutes: 15, Price: 300m),
-        (Icon: "bi-droplet-half", Name: "Kan Tahlili", Minutes: 20, Price: 600m),
-        (Icon: "bi-soundwave", Name: "Ultrason", Minutes: 30, Price: 750m),
-        (Icon: "bi-emoji-smile", Name: "Diş Bakımı", Minutes: 45, Price: 900m),
-        (Icon: "bi-bandaid", Name: "Küçük Cerrahi", Minutes: 60, Price: 1800m),
+        ["Genel Muayene"] = "bi-clipboard2-pulse",
+        ["Aşı Uygulaması"] = "bi-shield-plus",
+        ["Kan Tahlili"] = "bi-droplet-half",
+        ["Ultrason"] = "bi-soundwave",
+        ["Diş Bakımı"] = "bi-emoji-smile",
+        ["Küçük Cerrahi"] = "bi-bandaid",
     };
+    string IconFor(string name) => serviceIcons.GetValueOrDefault(name, "bi-heart-pulse");
 
+    // GEÇİCİ STATİK VERİ: Oturum 05'te VeterinarianService'ten gelecek.
     var vets = new[]
     {
         (Initials: "EY", Name: "Dr. Elif Yılmaz", Specialties: new[] { "İç Hastalıkları", "Aşı" }, Tone: "ice"),
@@ -22,12 +25,9 @@
         (Initials: "ZD", Name: "Dr. Zeynep Demir", Specialties: new[] { "Egzotik Hayvanlar", "Dermatoloji" }, Tone: "ice"),
     };
 
-    var hours = new[]
-    {
-        (Day: "Pazartesi – Cuma", Time: "09:00 – 18:00"),
-        (Day: "Cumartesi", Time: "10:00 – 14:00"),
-        (Day: "Pazar", Time: "Kapalı"),
-    };
+    var clinic = Model.Clinic;
+    // tel: linki için yalnızca rakamlar: "0 (264) 000 00 00" → "02640000000"
+    var phoneDigits = new string(clinic.Phone.Where(char.IsDigit).ToArray());
 }
 
 @* ============ 1) HERO ============ *@
@@ -97,16 +97,16 @@
             <p class="vp-muted">Her hizmetin süresi ve ücreti baştan belli; randevu süresi hizmete göre otomatik hesaplanır.</p>
         </div>
         <div class="row g-4">
-            @foreach (var s in services)
+            @foreach (var s in Model.Services)
             {
                 <div class="col-sm-6 col-lg-4">
                     <div class="card h-100 vp-card-hover">
                         <div class="card-body d-flex gap-3">
-                            <span class="vp-icon-badge"><i class="bi @s.Icon"></i></span>
+                            <span class="vp-icon-badge"><i class="bi @IconFor(s.Name)"></i></span>
                             <div>
                                 <h3 class="h5 mb-1">@s.Name</h3>
-                                @* tr-TR kültürü sayesinde "C0" biçimi ₺450 olarak yazılır (D49). *@
-                                <p class="mb-0 vp-muted"><i class="bi bi-clock me-1"></i>@s.Minutes dk · <strong class="vp-text-blue">@s.Price.ToString("C0")</strong></p>
+                                @* tr-TR kültürü: "C0"/"C2" biçimleri ₺450 ve ₺450,50 olarak yazılır (D49). Kuruşu olmayan fiyatta kuruş gösterilmez. *@
+                                <p class="mb-0 vp-muted"><i class="bi bi-clock me-1"></i>@s.DurationMinutes dk · <strong class="vp-text-blue">@s.Price.ToString(s.Price % 1 == 0 ? "C0" : "C2")</strong></p>
                             </div>
                         </div>
                     </div>
@@ -190,11 +190,19 @@
                     <div class="card-body">
                         <h3 class="h5 mb-3"><i class="bi bi-clock-history vp-text-blue me-2"></i>Çalışma saatleri</h3>
                         <ul class="list-group list-group-flush">
-                            @foreach (var h in hours)
+                            @* Servis günleri Pazartesi'den başlayarak sıralı verir. *@
+                            @foreach (var h in clinic.WorkingHours)
                             {
                                 <li class="list-group-item d-flex justify-content-between px-0">
-                                    <span>@h.Day</span>
-                                    <strong class="@(h.Time == "Kapalı" ? "text-danger" : "")">@h.Time</strong>
+                                    <span>@h.DayOfWeek.ToTurkish()</span>
+                                    @if (h.IsClosed)
+                                    {
+                                        <strong class="text-danger">Kapalı</strong>
+                                    }
+                                    else
+                                    {
+                                        <strong>@h.Open?.ToString("HH:mm") – @h.Close?.ToString("HH:mm")</strong>
+                                    }
                                 </li>
                             }
                         </ul>
@@ -206,13 +214,13 @@
                     <div class="card-body">
                         <h3 class="h5 mb-3"><i class="bi bi-geo-alt vp-text-green me-2"></i>Bize ulaşın</h3>
                         <ul class="list-unstyled mb-4">
-                            <li class="mb-2"><i class="bi bi-geo-alt me-2 vp-muted"></i>Serdivan, Sakarya</li>
-                            <li class="mb-2"><i class="bi bi-telephone me-2 vp-muted"></i>0 (264) 000 00 00</li>
-                            <li><i class="bi bi-envelope me-2 vp-muted"></i>iletisim@vetpaty.example</li>
+                            <li class="mb-2"><i class="bi bi-geo-alt me-2 vp-muted"></i>@clinic.Address</li>
+                            <li class="mb-2"><i class="bi bi-telephone me-2 vp-muted"></i>@clinic.Phone</li>
+                            <li><i class="bi bi-envelope me-2 vp-muted"></i>@clinic.Email</li>
                         </ul>
                         <div class="vp-cta p-3 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
                             <span><strong>Acil bir durum mu var?</strong> Çalışma saatleri içinde hemen arayın.</span>
-                            <a class="btn btn-primary" href="tel:+902640000000"><i class="bi bi-telephone me-1"></i>Hemen Ara</a>
+                            <a class="btn btn-primary" href="tel:@phoneDigits"><i class="bi bi-telephone me-1"></i>Hemen Ara</a>
                         </div>
                     </div>
                 </div>

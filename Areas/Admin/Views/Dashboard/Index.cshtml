@@ -1,0 +1,55 @@
+@model VetPaty.Dtos.Reports.AdminDashboardDto
+@{
+    ViewData["Title"] = "Admin Paneli";
+
+    // Kart listesi: (başlık, sayı, ikon, renk, hedef controller). Hedefi olmayan kartın sayfası sonraki oturumlarda gelecek.
+    var cards = new[]
+    {
+        (Title: "Bekleyen randevu", Value: Model.PendingAppointments, Icon: "bi-hourglass-split", Color: "warning", Controller: (string?)null),
+        (Title: "Bugünkü randevu", Value: Model.TodayAppointments, Icon: "bi-calendar-day", Color: "primary", Controller: (string?)null),
+        (Title: "Aktif veteriner", Value: Model.ActiveVeterinarians, Icon: "bi-person-badge", Color: "success", Controller: (string?)null),
+        (Title: "Üye", Value: Model.Members, Icon: "bi-people", Color: "primary", Controller: (string?)null),
+        (Title: "Kayıtlı hayvan", Value: Model.ActivePets, Icon: "bi-heart", Color: "success", Controller: (string?)null),
+        (Title: "Aktif hizmet", Value: Model.ActiveServices, Icon: "bi-clipboard2-pulse", Color: "primary", Controller: (string?)"ClinicServices"),
+    };
+}
+
+<partial name="_AdminNav" />
+
+<div class="row g-3 mb-4">
+    @foreach (var c in cards)
+    {
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-@c.Color fs-4"><i class="bi @c.Icon"></i></div>
+                    <div class="fs-3 fw-bold">@c.Value</div>
+                    @if (c.Controller is not null)
+                    {
+                        <a class="stretched-link small" asp-controller="@c.Controller" asp-action="Index">@c.Title</a>
+                    }
+                    else
+                    {
+                        <div class="small text-body-secondary">@c.Title</div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<h2 class="h5 mb-3">Yönetim</h2>
+<div class="list-group">
+    <a class="list-group-item list-group-item-action" asp-controller="ClinicServices" asp-action="Index">
+        <i class="bi bi-clipboard2-pulse me-2"></i>Hizmetler <span class="text-body-secondary small">– ad, süre, ücret; arşivleme</span>
+    </a>
+    <a class="list-group-item list-group-item-action" asp-controller="Specialties" asp-action="Index">
+        <i class="bi bi-award me-2"></i>Uzmanlıklar <span class="text-body-secondary small">– veteriner profillerinde seçilen alanlar</span>
+    </a>
+    <a class="list-group-item list-group-item-action" asp-controller="ClinicSettings" asp-action="Edit">
+        <i class="bi bi-building-gear me-2"></i>Klinik Ayarları <span class="text-body-secondary small">– iletişim bilgileri ve çalışma saatleri</span>
+    </a>
+    <span class="list-group-item disabled"><i class="bi bi-person-badge me-2"></i>Veterinerler, mesai ve izinler</span>
+    <span class="list-group-item disabled"><i class="bi bi-people me-2"></i>Kullanıcılar</span>
+    <span class="list-group-item disabled"><i class="bi bi-calendar-check me-2"></i>Randevular</span>
+</div>

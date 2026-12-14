@@ -1,14 +1,31 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using VetPaty.Models;
+using VetPaty.Models.ViewModels;
+using VetPaty.Services;
 
 namespace VetPaty.Controllers;
 
 public class HomeController : Controller
 {
-    public IActionResult Index()
+    private readonly ICatalogService _catalog;
+    private readonly IClinicSettingsService _settings;
+
+    public HomeController(ICatalogService catalog, IClinicSettingsService settings)
     {
-        return View();
+        _catalog = catalog;
+        _settings = settings;
+    }
+
+    // Landing artık statik dizilerden değil servislerden beslenir (D59). Arşivdeki hizmetler gösterilmez.
+    public async Task<IActionResult> Index()
+    {
+        var model = new HomeIndexViewModel
+        {
+            Services = await _catalog.GetServicesAsync(includeArchived: false),
+            Clinic = await _settings.GetAsync()
+        };
+        return View(model);
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

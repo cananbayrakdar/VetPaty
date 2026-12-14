@@ -1,0 +1,29 @@
+@model ClinicServiceInput
+@* Create ve Edit'in ortak alanları. <form> etiketi her view'da ayrı (farklı action). *@
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger small"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+    <span asp-validation-for="Description" class="text-danger small"></span>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6">
+        <label asp-for="DurationMinutes" class="form-label"></label>
+        <input asp-for="DurationMinutes" class="form-control" min="5" max="480" step="5" />
+        <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="Price" class="form-label"></label>
+        @* decimal → type="text"; değer tr-TR ile "450,00" yazılır. inputmode: mobilde sayısal klavye. *@
+        <input asp-for="Price" class="form-control" inputmode="decimal" />
+        <div class="form-text">Kuruş için virgül kullanın: 450,50</div>
+        <span asp-validation-for="Price" class="text-danger small"></span>
+    </div>
+</div>

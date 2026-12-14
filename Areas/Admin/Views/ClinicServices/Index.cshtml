@@ -1,0 +1,65 @@
+@model List<ClinicService>
+@{
+    ViewData["Title"] = "Hizmetler";
+}
+
+<partial name="_AdminNav" />
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Hizmetler</h2>
+    <a class="btn btn-success btn-sm" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Yeni hizmet</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle bg-white">
+        <thead>
+            <tr>
+                <th>Ad</th>
+                <th class="text-end">Süre</th>
+                <th class="text-end">Ücret</th>
+                <th>Durum</th>
+                <th class="text-end">İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model)
+            {
+                <tr class="@(s.IsActive ? "" : "text-body-secondary")">
+                    <td>
+                        <div class="fw-semibold">@s.Name</div>
+                        @if (s.Description is not null)
+                        {
+                            <div class="small text-body-secondary">@s.Description</div>
+                        }
+                    </td>
+                    <td class="text-end">@s.DurationMinutes dk</td>
+                    @* tr-TR: 450,50 → "₺450,50" *@
+                    <td class="text-end">@s.Price.ToString("C2")</td>
+                    <td>
+                        @if (s.IsActive)
+                        {
+                            <span class="badge text-bg-success">Aktif</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary">Arşivde</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@s.Id">Düzenle</a>
+                        @if (s.IsActive)
+                        {
+                            <a class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@s.Id">Sil</a>
+                        }
+                        else
+                        {
+                            <form asp-action="Reactivate" asp-route-id="@s.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-success btn-sm">Aktifleştir</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

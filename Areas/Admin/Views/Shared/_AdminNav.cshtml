@@ -1,0 +1,17 @@
+@* Admin sayfalarının üstündeki menü. Aktif sekme, isteğin controller adından bulunur.
+   Veterinerler ve Kullanıcılar Oturum 05'te bağlanacak (D56: kırık link yok). *@
+@{
+    var current = ViewContext.RouteData.Values["controller"] as string;
+    string Active(string name) => current == name ? "active" : "";
+}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <h1 class="h4 mb-0"><i class="bi bi-speedometer2 me-2"></i>Admin Paneli</h1>
+    <ul class="nav nav-pills small">
+        <li class="nav-item"><a class="nav-link @Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Özet</a></li>
+        <li class="nav-item"><a class="nav-link @Active("ClinicServices")" asp-area="Admin" asp-controller="ClinicServices" asp-action="Index">Hizmetler</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Specialties")" asp-area="Admin" asp-controller="Specialties" asp-action="Index">Uzmanlıklar</a></li>
+        <li class="nav-item"><a class="nav-link @Active("ClinicSettings")" asp-area="Admin" asp-controller="ClinicSettings" asp-action="Edit">Klinik Ayarları</a></li>
+        <li class="nav-item"><span class="nav-link disabled">Veterinerler</span></li>
+        <li class="nav-item"><span class="nav-link disabled">Kullanıcılar</span></li>
+    </ul>
+</div>

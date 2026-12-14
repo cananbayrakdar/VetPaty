@@ -1,0 +1,34 @@
+@model ClinicServiceInput
+@{
+    ViewData["Title"] = "Hizmeti Düzenle";
+}
+
+<partial name="_AdminNav" />
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Hizmeti düzenle</h2>
+                @if (ViewData["IsActive"] is false)
+                {
+                    <div class="alert alert-secondary small">Bu hizmet arşivde. Listeden "Aktifleştir" ile yeniden kullanıma açabilirsiniz.</div>
+                }
+                <div class="alert alert-info small">
+                    <i class="bi bi-info-circle me-1"></i>Süre ve ücret değişikliği yalnızca yeni randevuları etkiler;
+                    mevcut randevular oluşturuldukları andaki süre ve ücreti korur.
+                </div>
+                @* asp-route-id: id, URL'deki değerden gelir (/Admin/ClinicServices/Edit/3). *@
+                <form asp-action="Edit" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post" novalidate>
+                    <partial name="_Form" model="Model" />
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                    <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

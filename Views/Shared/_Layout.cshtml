@@ -67,6 +67,13 @@
                 </div>
             </div>
         }
+        @* İşlem engellendiğinde (ör. randevusu olan hizmet) gelen mesaj; satır sonları korunur (vp-pre-line). *@
+        @if (TempData["Error"] is string errorMessage)
+        {
+            <div class="container pt-3">
+                <div class="alert alert-danger alert-dismissible fade show mb-0 vp-pre-line" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>@errorMessage<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button></div>
+            </div>
+        }
         @if (ViewData["FullWidth"] is true)
         {
             @RenderBody()
@@ -79,7 +86,6 @@
         }
     </main>
 
-    @* Klinik bilgileri şimdilik statik; Oturum 04'te Klinik Ayarları'ndan (ClinicSettingsService) beslenecek. *@
     <footer class="vp-footer">
         <div class="container py-5">
             <div class="row g-4">
@@ -87,14 +93,10 @@
                     <div class="vp-brand vp-brand-footer mb-2">Vet<span class="vp-brand-accent">Paty</span></div>
                     <p class="mb-0">Kedi, köpek, kuş ve tavşan dostlarımız için randevu, aşı takibi ve muayene kayıtlarını tek yerde toplayan veteriner kliniği.</p>
                 </div>
+                @* İletişim sütunu Klinik Ayarları'ndan gelir. Layout'un controller'ı olmadığı için
+                   veriyi kendi getiren bir ViewComponent kullanılır: ViewComponents/ClinicFooterViewComponent.cs *@
                 <div class="col-sm-6 col-md-4">
-                    <h2 class="h6 text-uppercase vp-footer-title">İletişim</h2>
-                    <ul class="list-unstyled mb-0">
-                        <li><i class="bi bi-geo-alt me-2"></i>Serdivan, Sakarya</li>
-                        <li><i class="bi bi-telephone me-2"></i>0 (264) 000 00 00</li>
-                        <li><i class="bi bi-envelope me-2"></i>iletisim@vetpaty.example</li>
-                        <li><i class="bi bi-clock me-2"></i>Hafta içi 09:00–18:00</li>
-                    </ul>
+                    @await Component.InvokeAsync("ClinicFooter")
                 </div>
                 <div class="col-sm-6 col-md-3">
                     <h2 class="h6 text-uppercase vp-footer-title">Proje</h2>

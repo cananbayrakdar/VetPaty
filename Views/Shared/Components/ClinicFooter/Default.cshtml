@@ -1,0 +1,9 @@
+@model VetPaty.Models.Entities.Clinic
+
+<h2 class="h6 text-uppercase vp-footer-title">İletişim</h2>
+<ul class="list-unstyled mb-0">
+    <li><i class="bi bi-geo-alt me-2"></i>@Model.Address</li>
+    <li><i class="bi bi-telephone me-2"></i>@Model.Phone</li>
+    <li><i class="bi bi-envelope me-2"></i>@Model.Email</li>
+    <li><a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="iletisim"><i class="bi bi-clock me-2"></i>Çalışma saatleri</a></li>
+</ul>

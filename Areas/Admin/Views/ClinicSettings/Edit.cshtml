@@ -1,0 +1,104 @@
+@model ClinicSettingsInput
+@{
+    ViewData["Title"] = "Klinik Ayarları";
+}
+
+<partial name="_AdminNav" />
+
+<form asp-action="Edit" method="post" novalidate>
+    @* Servisten gelen hata (ör. dışarıda kalan veteriner mesaileri) çok satırlı olabilir: vp-pre-line. *@
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger vp-pre-line" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Klinik bilgileri</h2>
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Address" class="form-label"></label>
+                        <input asp-for="Address" class="form-control" />
+                        <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Phone" class="form-label"></label>
+                        <input asp-for="Phone" class="form-control" />
+                        <span asp-validation-for="Phone" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-0">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-1">Çalışma saatleri</h2>
+                    <p class="small text-body-secondary mb-3">Veteriner mesaileri bu saatlerin içinde kalmalı; dışarıda kalan mesai varsa kayıt yapılmaz.</p>
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr><th>Gün</th><th>Kapalı</th><th>Açılış</th><th>Kapanış</th></tr>
+                        </thead>
+                        <tbody>
+                            @* for döngüsü (foreach değil): asp-for="Days[i].Open" alan adlarını Days[0].Open, Days[1].Open … üretir;
+                               model binding listeyi bu indekslerden geri kurar. *@
+                            @for (var i = 0; i < Model.Days.Count; i++)
+                            {
+                                <tr class="vp-day-row">
+                                    <td>
+                                        <input type="hidden" asp-for="Days[i].DayOfWeek" />
+                                        <span class="fw-semibold">@Model.Days[i].DayOfWeek.ToTurkish()</span>
+                                    </td>
+                                    <td>
+                                        <input asp-for="Days[i].IsClosed" class="form-check-input vp-closed" />
+                                    </td>
+                                    <td>
+                                        <input asp-for="Days[i].Open" class="form-control form-control-sm vp-time" type="time" />
+                                        <span asp-validation-for="Days[i].Open" class="text-danger small"></span>
+                                    </td>
+                                    <td>
+                                        <input asp-for="Days[i].Close" class="form-control form-control-sm vp-time" type="time" />
+                                        <span asp-validation-for="Days[i].Close" class="text-danger small"></span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // "Kapalı" işaretli günde saat alanları pasif olur. Pasif alanlar form ile gönderilmez,
+        // sunucuya boş gelir; servis kapalı günde saati zaten null yapar.
+        $(function () {
+            function sync(row) {
+                var closed = row.find('.vp-closed').is(':checked');
+                row.find('.vp-time').prop('disabled', closed);
+            }
+            $('.vp-day-row').each(function () { sync($(this)); });
+            $('.vp-closed').on('change', function () { sync($(this).closest('tr')); });
+        });
+    </script>
+}
