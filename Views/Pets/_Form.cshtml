@@ -1,0 +1,54 @@
+@using VetPaty.Models.Enums
+@model VetPaty.Dtos.Pets.PetInput
+@{
+    var breeds = ViewData["Breeds"] as List<VetPaty.Models.Entities.PetBreed> ?? new();
+}
+@* Create ve Edit'in ortak alanları. Form multipart olduğu için dosya ve metin alanları aynı POST'ta gelir. *@
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6">
+        <label asp-for="Species" class="form-label"></label>
+        <select asp-for="Species" asp-items="Html.GetEnumSelectList<Species>()" class="form-select" id="species">
+            <option value="">Seçin</option>
+        </select>
+        <span asp-validation-for="Species" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="BreedId" class="form-label"></label>
+        @* Tüm ırklar sayfaya data-species ile gelir; tür değişince jQuery uymayanları gizler (Ö6). Sunucu ayrıca kontrol eder (D8). *@
+        <select asp-for="BreedId" class="form-select" id="breed">
+            <option value="">Diğer / bilinmiyor</option>
+            @foreach (var b in breeds)
+            {
+                <option value="@b.Id" data-species="@((int)b.Species)" selected="@(Model.BreedId == b.Id)">@b.Name</option>
+            }
+        </select>
+        <span asp-validation-for="BreedId" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6">
+        <label asp-for="BirthDate" class="form-label"></label>
+        <input asp-for="BirthDate" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="BirthDate" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="Weight" class="form-label"></label>
+        <input asp-for="Weight" class="form-control" inputmode="decimal" placeholder="örn. 4,5" />
+        <span asp-validation-for="Weight" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-4">
+    <label asp-for="Photo" class="form-label"></label>
+    <input asp-for="Photo" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+    <div class="form-text">İsteğe bağlı. JPG, PNG veya WEBP, en fazla 2 MB.</div>
+    <span asp-validation-for="Photo" class="text-danger small"></span>
+</div>

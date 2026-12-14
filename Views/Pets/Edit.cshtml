@@ -1,0 +1,37 @@
+@model VetPaty.Dtos.Pets.PetInput
+@{
+    ViewData["Title"] = "Hayvanı Düzenle";
+    var photoPath = ViewData["PhotoPath"] as string;
+    var id = Context.Request.RouteValues["id"];
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Bilgileri düzenle</h1>
+                <form asp-action="Edit" asp-route-id="@id" method="post" enctype="multipart/form-data" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger vp-pre-line" role="alert"></div>
+                    @if (photoPath is not null)
+                    {
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <img src="@photoPath" alt="Mevcut fotoğraf" class="rounded vp-pet-thumb" />
+                            <div class="form-check">
+                                <input asp-for="RemovePhoto" class="form-check-input" />
+                                <label asp-for="RemovePhoto" class="form-check-label"></label>
+                            </div>
+                        </div>
+                    }
+                    <partial name="_Form" model="Model" />
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                    <a asp-action="Details" asp-route-id="@id" class="btn btn-link">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_PetFormScripts" />
+}

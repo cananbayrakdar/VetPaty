@@ -1,0 +1,25 @@
+@model VetPaty.Dtos.Pets.PetInput
+@{
+    ViewData["Title"] = "Yeni Hayvan";
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Yeni hayvan</h1>
+                <form asp-action="Create" method="post" enctype="multipart/form-data" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger vp-pre-line" role="alert"></div>
+                    <partial name="_Form" model="Model" />
+                    <button type="submit" class="btn btn-success">Kaydet</button>
+                    <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_PetFormScripts" />
+}

@@ -1,0 +1,35 @@
+<script>
+    // Bağımlı dropdown (Ö6): seçili türe ait olmayan ırkları gizler. AJAX yok; ırklar sayfayla birlikte geldi.
+    $(function () {
+        var $species = $('#species'), $breed = $('#breed');
+
+        function filterBreeds() {
+            var species = $species.val();
+            $breed.find('option[data-species]').each(function () {
+                var match = species !== '' && $(this).data('species').toString() === species;
+                $(this).prop('hidden', !match).prop('disabled', !match);
+            });
+            // Seçili ırk artık bu türe ait değilse "Diğer / bilinmiyor"a dön.
+            if ($breed.find('option:selected').prop('disabled')) {
+                $breed.val('');
+            }
+        }
+
+        $species.on('change', filterBreeds);
+        filterBreeds(); // sayfa açılışında (Edit veya hatalı POST sonrası) mevcut türe göre süz
+
+        // Fotoğrafın istemci kontrolü (S6): büyük dosya hiç gönderilmeden uyarılır. Asıl kontrol sunucuda (PetPhotoStorage).
+        $('#Photo').on('change', function () {
+            var file = this.files[0], $msg = $('[data-valmsg-for="Photo"]');
+            $msg.text('');
+            if (!file) return;
+            if (!/\.(jpe?g|png|webp)$/i.test(file.name)) {
+                $msg.text('Yalnızca JPG, PNG veya WEBP yüklenebilir.');
+                this.value = '';
+            } else if (file.size > 2 * 1024 * 1024) {
+                $msg.text('Fotoğraf en fazla 2 MB olabilir.');
+                this.value = '';
+            }
+        });
+    });
+</script>

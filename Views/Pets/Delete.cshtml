@@ -1,0 +1,23 @@
+@model VetPaty.Models.Entities.Pet
+@{
+    ViewData["Title"] = "Hayvanı Sil";
+}
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card border-danger">
+            <div class="card-body p-4">
+                <h1 class="h5 mb-3 text-danger">@Model.Name silinsin mi?</h1>
+                <ul class="small text-body-secondary">
+                    <li>Hiç randevusu veya aşı kaydı yoksa kalıcı olarak silinir (fotoğrafı da).</li>
+                    <li>Sağlık geçmişi varsa listenizden kaldırılır; aşı ve muayene kayıtları klinikte saklanır.</li>
+                    <li>İleri tarihli bekleyen veya onaylı randevusu varsa işlem yapılmaz; önce randevuları iptal edin.</li>
+                </ul>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+                    <button type="submit" class="btn btn-danger">Sil</button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

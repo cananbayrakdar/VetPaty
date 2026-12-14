@@ -21,6 +21,8 @@ builder.Services.AddScoped<IClinicSettingsService, ClinicSettingsService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IVeterinarianService, VeterinarianService>();
 builder.Services.AddScoped<IUserAdminService, UserAdminService>();
+builder.Services.AddScoped<IPetService, PetService>();
+builder.Services.AddScoped<IPetPhotoStorage, PetPhotoStorage>();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -76,6 +78,10 @@ app.UseHttpsRedirection();
 
 // Kültürü kullanan her şeyden (model binding, view) önce çalışmalı.
 app.UseRequestLocalization();
+
+// MapStaticAssets yalnızca derleme anında var olan dosyaları sunar; çalışırken yüklenen hayvan
+// fotoğrafları (wwwroot/uploads, gitignore'da) için klasik statik dosya middleware'i gerekir.
+app.UseStaticFiles();
 
 app.UseRouting();
 

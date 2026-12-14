@@ -1,0 +1,48 @@
+@using VetPaty.Common
+@model List<VetPaty.Models.Entities.Pet>
+@{
+    ViewData["Title"] = "Hayvanlarım";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Hayvanlarım</h1>
+    <a asp-action="Create" class="btn btn-success"><i class="bi bi-plus-lg me-1"></i>Yeni hayvan</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">Henüz kayıtlı hayvanınız yok. Randevu alabilmek için önce hayvanınızı ekleyin.</div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+        @foreach (var pet in Model)
+        {
+            <div class="col">
+                <div class="card h-100">
+                    @if (pet.PhotoPath is not null)
+                    {
+                        <img src="@pet.PhotoPath" class="card-img-top vp-pet-photo" alt="@pet.Name" />
+                    }
+                    else
+                    {
+                        <div class="card-img-top vp-pet-photo d-flex align-items-center justify-content-center bg-body-tertiary text-body-secondary">
+                            <i class="bi bi-heart fs-1"></i>
+                        </div>
+                    }
+                    <div class="card-body">
+                        <h2 class="h5 card-title mb-1">@pet.Name</h2>
+                        <p class="card-text small text-body-secondary mb-2">
+                            @pet.Species · @(pet.Breed?.Name ?? "Diğer / bilinmiyor")
+                        </p>
+                        <p class="card-text small mb-0">@AgeText.From(pet.BirthDate) · @pet.Weight.ToString("0.##") kg</p>
+                    </div>
+                    <div class="card-footer bg-transparent border-0 pt-0 pb-3">
+                        <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-outline-primary btn-sm">Ayrıntılar</a>
+                        <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-secondary btn-sm">Düzenle</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

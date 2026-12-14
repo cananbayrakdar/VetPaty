@@ -371,3 +371,7 @@ html {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+/* Hayvan fotoğrafları: kart ve detayda sabit oran, fotoğraf kırpılarak sığdırılır. */
+.vp-pet-photo { height: 200px; object-fit: cover; }
+.vp-pet-thumb { width: 72px; height: 72px; object-fit: cover; }
