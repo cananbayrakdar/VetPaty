@@ -24,6 +24,7 @@ builder.Services.AddScoped<IUserAdminService, UserAdminService>();
 builder.Services.AddScoped<IPetService, PetService>();
 builder.Services.AddScoped<IPetPhotoStorage, PetPhotoStorage>();
 builder.Services.AddScoped<IVaccineService, VaccineService>();
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
