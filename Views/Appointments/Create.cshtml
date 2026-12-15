@@ -1,0 +1,78 @@
+@using VetPaty.Models.Entities
+@model VetPaty.Dtos.Appointments.AppointmentInput
+@{
+    ViewData["Title"] = "Randevu Al";
+    var pets = ViewData["Pets"] as List<Pet> ?? new();
+    var services = ViewData["Services"] as List<ClinicService> ?? new();
+    var today = DateTime.Today;
+}
+
+<h1 class="h3 mb-3">Randevu al</h1>
+
+@if (pets.Count == 0)
+{
+    <div class="alert alert-info">Randevu alabilmek için önce <a asp-controller="Pets" asp-action="Create" class="alert-link">hayvanınızı ekleyin</a>.</div>
+}
+else
+{
+    @* Gönderim _AppointmentScripts içindeki AJAX ile. Form tag helper'ı gizli antiforgery token'ı ekler; script onu başlığa koyar. *@
+    <form id="appointmentForm" asp-action="Create" method="post" novalidate>
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label asp-for="PetId" class="form-label"></label>
+                <select asp-for="PetId" class="form-select">
+                    <option value="">Seçin</option>
+                    @foreach (var p in pets)
+                    {
+                        <option value="@p.Id" selected="@(Model.PetId == p.Id)">@p.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="PetId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-5">
+                <label asp-for="ClinicServiceId" class="form-label"></label>
+                <select asp-for="ClinicServiceId" class="form-select">
+                    <option value="">Seçin</option>
+                    @foreach (var s in services)
+                    {
+                        <option value="@s.Id">@s.Name – @s.DurationMinutes dk, @s.Price.ToString("C0")</option>
+                    }
+                </select>
+                <span asp-validation-for="ClinicServiceId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                @* Tarih tek başına gönderilmez: seçilen saat düğmesi tarih ve saati birlikte taşır. *@
+                <label for="date" class="form-label">Tarih</label>
+                <input type="date" id="date" name="date" class="form-control" required
+                       min="@today.ToString("yyyy-MM-dd")" max="@today.AddDays(90).ToString("yyyy-MM-dd")"
+                       data-msg-required="Tarih seçin." data-msg-min="Geçmiş bir tarih seçilemez."
+                       data-msg-max="En fazla 90 gün sonrası seçilebilir." />
+                <span class="text-danger small" data-valmsg-for="date" data-valmsg-replace="true"></span>
+            </div>
+        </div>
+
+        <h2 class="h5">Uygun saatler</h2>
+        <div id="slots" class="mb-3" aria-live="polite">
+            <p class="text-body-secondary small">Hizmet ve tarih seçince saatler burada listelenir.</p>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="OwnerNote" class="form-label"></label>
+            <textarea asp-for="OwnerNote" class="form-control" rows="2" placeholder="Şikâyet veya belirtmek istedikleriniz"></textarea>
+            <span asp-validation-for="OwnerNote" class="text-danger small"></span>
+        </div>
+
+        <div id="formError" class="alert alert-danger d-none" role="alert"></div>
+        <p id="selection" class="fw-semibold"></p>
+        <button type="submit" class="btn btn-success">Randevu talebi gönder</button>
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    </form>
+}
+
+@section Scripts {
+    @if (pets.Count > 0)
+    {
+        <partial name="_ValidationScriptsPartial" />
+        <partial name="_AppointmentScripts" />
+    }
+}

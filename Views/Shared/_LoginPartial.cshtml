@@ -27,7 +27,7 @@
                 @if (User.IsInRole(AppRoles.Member))
                 {
                     <li><a class="dropdown-item" asp-area="" asp-controller="Pets" asp-action="Index"><i class="bi bi-heart me-2"></i>Hayvanlarım</a></li>
-                    <li><span class="dropdown-item disabled"><i class="bi bi-calendar-check me-2"></i>Randevularım</span></li>
+                    <li><a class="dropdown-item" asp-area="" asp-controller="Appointments" asp-action="Index"><i class="bi bi-calendar-check me-2"></i>Randevularım</a></li>
                 }
                 <li><hr class="dropdown-divider" /></li>
                 <li>

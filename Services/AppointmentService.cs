@@ -1,8 +1,11 @@
+using System.Data;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using VetPaty.Common;
 using VetPaty.Data;
 using VetPaty.Dtos.Appointments;
 using VetPaty.Models.Entities;
+using VetPaty.Models.Enums;
 
 namespace VetPaty.Services;
 
@@ -10,6 +13,7 @@ public class AppointmentService : IAppointmentService
 {
     private const int SlotMinutes = 15;
     private const int MaxDaysAhead = 90;
+    private const int LockTimeoutMs = 5000;
 
     private readonly ApplicationDbContext _db;
 
@@ -45,6 +49,111 @@ public class AppointmentService : IAppointmentService
         if (date > today.AddDays(MaxDaysAhead))
             return $"En fazla {MaxDaysAhead} gün sonrası için randevu alınabilir.";
         return null;
+    }
+
+    // ---------- Üye: listeleme ve oluşturma ----------
+
+    public Task<List<AppointmentListItem>> GetMyAppointmentsAsync(string ownerId) =>
+        _db.Appointments
+            .Where(a => a.Pet.OwnerId == ownerId)
+            .OrderByDescending(a => a.StartTime)
+            .Select(a => new AppointmentListItem(
+                a.Id, a.StartTime, a.EndTime, a.Pet.Name,
+                "Dr. " + a.Veterinarian.User.FirstName + " " + a.Veterinarian.User.LastName,
+                a.ClinicService.Name, a.DurationMinutes, a.Price, a.Status, a.OwnerNote, a.RejectionReason))
+            .ToListAsync();
+
+    // ARCHITECTURE §5'teki kuralların tamamı burada, kilit altında kontrol edilir.
+    // Formdaki saat listesi yalnızca bilgi verir; arada başkası aynı saati almış olabilir.
+    public async Task<ServiceResult<int>> CreateAsync(AppointmentInput input, string ownerId)
+    {
+        var petId = input.PetId!.Value;
+        var vetId = input.VeterinarianId!.Value;
+        var start = input.StartTime!.Value;
+        var date = DateOnly.FromDateTime(start);
+
+        // Veritabanı gerektirmeyen kontroller kilitten önce: hatalı istek kimseyi bekletmez.
+        var dateError = CheckDate(date);
+        if (dateError is not null)
+            return Invalid(dateError);
+        if (start.TimeOfDay.Ticks % TimeSpan.FromMinutes(SlotMinutes).Ticks != 0)
+            return Invalid($"Randevu saati {SlotMinutes} dakikalık adımlarla seçilmeli.");
+
+        // Hata dönüşlerinde commit edilmeyen transaction, using sonunda geri alınır ve kilitler bırakılır.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+
+        // Kilit sırası HER YERDE aynı: önce hayvan, sonra veteriner (D104). Ters sırada kilit alan iki istek
+        // birbirini bekleyip kilitlenebilirdi (deadlock). Kilitler kontrollerden önce alınır.
+        if (!await AcquireLockAsync($"pet-{petId}") || !await AcquireLockAsync($"vet-{vetId}"))
+            return ServiceResult<int>.Fail(ServiceErrorType.Conflict, "Sistem şu an yoğun. Lütfen tekrar deneyin.");
+
+        // 1. Hayvan giriş yapan üyenin mi? Değilse "yok" sayılır → 404 (D17).
+        var pet = await _db.Pets.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == petId && p.OwnerId == ownerId && p.IsActive);
+        if (pet is null)
+            return ServiceResult<int>.Fail(ServiceErrorType.NotFound, "Hayvan bulunamadı.");
+
+        // 2. Hizmet aktif mi?
+        var service = await _db.ClinicServices.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == input.ClinicServiceId && s.IsActive);
+        if (service is null)
+            return Invalid("Hizmet bulunamadı.");
+
+        // 3. Veteriner aktif mi ve bu hizmeti veriyor mu?
+        var vet = (await LoadVetDaysAsync(_db.Veterinarians.Where(v =>
+            v.Id == vetId && v.IsActive && v.ClinicServices.Any(s => s.Id == service.Id)), date)).SingleOrDefault();
+        if (vet is null)
+            return Invalid("Seçilen veteriner bu hizmeti vermiyor.");
+
+        // 4–8. Geçmiş zaman, klinik saati, mesai, izin, veterinerin dolu saatleri: listeyle aynı metot.
+        var end = start.AddMinutes(service.DurationMinutes);
+        var problem = FindProblem(start, end, await GetClinicHoursAsync(date), vet, DateTime.Now);
+        if (problem is not null)
+            return ServiceResult<int>.Fail(ServiceErrorType.Conflict, $"{vet.FullName}, {start:dd.MM.yyyy HH:mm}: {problem}");
+
+        // 10. Hayvanın aynı saatte başka bir veterinerde randevusu var mı?
+        var petBusy = await _db.Appointments.Active()
+            .Where(a => a.PetId == petId && a.StartTime < end && start < a.EndTime)
+            .Select(a => new { a.StartTime, a.EndTime })
+            .FirstOrDefaultAsync();
+        if (petBusy is not null)
+            return ServiceResult<int>.Fail(ServiceErrorType.Conflict,
+                $"{pet.Name} için {petBusy.StartTime:HH:mm}–{petBusy.EndTime:HH:mm} arasında başka bir randevu var.");
+
+        // 9. Kayıt: süre ve ücret o anki hizmetten kopyalanır (snapshot, D10).
+        var appointment = new Appointment
+        {
+            PetId = petId,
+            VeterinarianId = vetId,
+            ClinicServiceId = service.Id,
+            StartTime = start,
+            EndTime = end,
+            DurationMinutes = service.DurationMinutes,
+            Price = service.Price,
+            Status = AppointmentStatus.Pending,
+            OwnerNote = string.IsNullOrWhiteSpace(input.OwnerNote) ? null : input.OwnerNote.Trim(),
+            CreatedAt = DateTime.Now
+        };
+        _db.Appointments.Add(appointment);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync(); // iki kilit de burada kendiliğinden bırakılır
+        return ServiceResult<int>.Success(appointment.Id);
+    }
+
+    private static ServiceResult<int> Invalid(string message) =>
+        ServiceResult<int>.Fail(ServiceErrorType.Validation, message);
+
+    // SQL Server'ın uygulama kilidi (D22): tabloyu değil, yalnızca verilen adı kilitler.
+    // @LockOwner = 'Transaction': commit veya rollback olunca kendiliğinden açılır, açık unutulamaz.
+    // Dönüş değeri 0 ve üstü = kilit alındı; negatif = süre doldu veya alınamadı.
+    private async Task<bool> AcquireLockAsync(string resource)
+    {
+        var result = new SqlParameter("@result", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        await _db.Database.ExecuteSqlRawAsync(
+            "EXEC @result = sp_getapplock @Resource = @resource, @LockMode = 'Exclusive', "
+            + "@LockOwner = 'Transaction', @LockTimeout = @timeout",
+            result, new SqlParameter("@resource", resource), new SqlParameter("@timeout", LockTimeoutMs));
+        return (int)result.Value >= 0;
     }
 
     // ---------- Saat üretimi (D23) ----------

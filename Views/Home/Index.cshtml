@@ -32,7 +32,7 @@
                 <p class="lead mb-4">Hizmeti ve veterineri seçin, uygun saati görün, randevunuzu oluşturun. Aşı takvimini ve muayene geçmişini tek yerden takip edin.</p>
                 <div class="d-flex flex-wrap gap-2">
                     @* Oturum 09: Appointments/Create sayfasına bağlanacak. Şimdilik iletişim bölümüne gider. *@
-                    <a class="btn btn-success btn-lg" href="#iletisim"><i class="bi bi-calendar-plus me-2"></i>Randevu Al</a>
+                    <a class="btn btn-success btn-lg" asp-controller="Appointments" asp-action="Create"><i class="bi bi-calendar-plus me-2"></i>Randevu Al</a>
                     <a class="btn btn-outline-primary btn-lg" href="#hizmetler">Hizmetlerimiz</a>
                 </div>
                 <ul class="list-inline mt-4 mb-0 small vp-muted">
@@ -179,7 +179,7 @@
     <div class="container">
         <div class="vp-section-head">
             <h2>Çalışma Saatleri ve İletişim</h2>
-            <p class="vp-muted">Online randevu çok yakında; şimdilik bize telefonla ulaşabilirsiniz.</p>
+            <p class="vp-muted">Online randevu için giriş yapın veya bize telefonla ulaşın.</p>
         </div>
         <div class="row g-4">
             <div class="col-lg-5">

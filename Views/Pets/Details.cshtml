@@ -27,6 +27,7 @@
             <dt class="col-sm-4">Doğum tarihi</dt><dd class="col-sm-8">@Model.BirthDate.ToString("dd.MM.yyyy") (@AgeText.From(Model.BirthDate))</dd>
             <dt class="col-sm-4">Kilo</dt><dd class="col-sm-8">@Model.Weight.ToString("0.##") kg</dd>
         </dl>
+        <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-success">Randevu al</a>
         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
         <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
         <a asp-action="Index" class="btn btn-link">Hayvanlarım</a>
