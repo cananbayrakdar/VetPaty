@@ -12,11 +12,17 @@ namespace VetPaty.Areas.Admin.Controllers;
 public class DashboardController : Controller
 {
     private readonly IReportService _reports;
+    private readonly IVaccineService _vaccines;
 
-    public DashboardController(IReportService reports)
+    public DashboardController(IReportService reports, IVaccineService vaccines)
     {
         _reports = reports;
+        _vaccines = vaccines;
     }
 
-    public async Task<IActionResult> Index() => View(await _reports.GetAdminDashboardAsync());
+    public async Task<IActionResult> Index()
+    {
+        ViewData["VaccineAlerts"] = await _vaccines.GetAllDueAlertsAsync();
+        return View(await _reports.GetAdminDashboardAsync());
+    }
 }

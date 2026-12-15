@@ -7,18 +7,20 @@ using VetPaty.Services;
 
 namespace VetPaty.Areas.Vet.Controllers;
 
-// Veteriner paneli. Şimdilik kendi mesai ve izinleri (A2: düzenleme Admin'de, veteriner görür).
+// Veteriner paneli: aşı uyarıları (Ö9), kendi mesai ve izinleri (A2: düzenleme Admin'de, veteriner görür).
 // Randevular (onay/red, muayene notu) Oturum 10'da buraya eklenecek.
 [Area("Vet")]
 [Authorize(Roles = AppRoles.Veterinarian)]
 public class DashboardController : Controller
 {
     private readonly IVeterinarianService _vets;
+    private readonly IVaccineService _vaccines;
     private readonly UserManager<ApplicationUser> _userManager;
 
-    public DashboardController(IVeterinarianService vets, UserManager<ApplicationUser> userManager)
+    public DashboardController(IVeterinarianService vets, IVaccineService vaccines, UserManager<ApplicationUser> userManager)
     {
         _vets = vets;
+        _vaccines = vaccines;
         _userManager = userManager;
     }
 
@@ -26,6 +28,10 @@ public class DashboardController : Controller
     {
         // Id URL'den değil, cookie'deki kimlikten gelir: veteriner başkasının profilini açamaz.
         var vet = await _vets.GetByUserIdAsync(_userManager.GetUserId(User)!);
-        return vet is null ? NotFound() : View(vet);
+        if (vet is null)
+            return NotFound();
+
+        ViewData["VaccineAlerts"] = await _vaccines.GetAllDueAlertsAsync();
+        return View(vet);
     }
 }

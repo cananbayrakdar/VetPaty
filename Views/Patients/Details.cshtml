@@ -1,0 +1,55 @@
+@using VetPaty.Common
+@model VetPaty.Models.Entities.Pet
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["CanEdit"] = Model.IsActive; // _VaccineHistory düzenle/sil butonlarını buna göre gösterir
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0">
+        @Model.Name
+        @if (!Model.IsActive)
+        {
+            <span class="badge text-bg-secondary">Arşivde</span>
+        }
+    </h1>
+    <a asp-action="Index" class="btn btn-link btn-sm">Hastalar</a>
+</div>
+
+@if (!Model.IsActive)
+{
+    <div class="alert alert-secondary small">
+        <i class="bi bi-archive me-1"></i>Sahibi bu hayvanı listesinden kaldırdı. Sağlık geçmişi salt okunurdur; aşı kaydı eklenemez veya değiştirilemez.
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card">
+            @if (Model.PhotoPath is not null)
+            {
+                <img src="@Model.PhotoPath" class="card-img-top vp-pet-photo" alt="@Model.Name" />
+            }
+            <div class="card-body">
+                <dl class="row small mb-0">
+                    <dt class="col-5">Tür</dt><dd class="col-7">@Model.Species</dd>
+                    <dt class="col-5">Irk</dt><dd class="col-7">@(Model.Breed?.Name ?? "Diğer / bilinmiyor")</dd>
+                    <dt class="col-5">Doğum tarihi</dt><dd class="col-7">@Model.BirthDate.ToString("dd.MM.yyyy") (@AgeText.From(Model.BirthDate))</dd>
+                    <dt class="col-5">Kilo</dt><dd class="col-7">@Model.Weight.ToString("0.##") kg</dd>
+                    <dt class="col-5">Sahibi</dt><dd class="col-7">@Model.Owner.FirstName @Model.Owner.LastName</dd>
+                    <dt class="col-5">E-posta</dt><dd class="col-7 text-break mb-0">@Model.Owner.Email</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 mb-0">Aşı geçmişi</h2>
+            @if (Model.IsActive)
+            {
+                <a asp-controller="Vaccines" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-success btn-sm"><i class="bi bi-plus-lg me-1"></i>Aşı ekle</a>
+            }
+        </div>
+        <partial name="_VaccineHistory" model="Model.VaccineRecords" />
+    </div>
+</div>

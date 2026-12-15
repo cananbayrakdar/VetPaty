@@ -1,0 +1,50 @@
+@model IEnumerable<VetPaty.Models.Entities.VaccineRecord>
+@{
+    // Yalnızca Patients/Details true verir. Üye sayfasında değer yoktur → butonlar çıkmaz.
+    // Butonu gizlemek güvenlik değildir: asıl kontrol VaccinesController'daki rol ve servisteki arşiv kontrolüdür.
+    var canEdit = ViewData["CanEdit"] is true;
+}
+@if (!Model.Any())
+{
+    <p class="text-body-secondary small">Henüz aşı kaydı yok.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle bg-white">
+            <thead>
+                <tr>
+                    <th>Aşı</th><th>Yapıldığı tarih</th><th>Sonraki doz</th><th>Veteriner</th>
+                    @if (canEdit)
+                    {
+                        <th class="text-end">İşlem</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td>
+                            <span class="fw-semibold">@r.VaccineName</span>
+                            @if (r.Notes is not null)
+                            {
+                                <div class="small text-body-secondary vp-pre-line">@r.Notes</div>
+                            }
+                        </td>
+                        <td>@r.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                        <td>@(r.NextDueDate?.ToString("dd.MM.yyyy") ?? "–")</td>
+                        <td>@(r.Veterinarian is null ? "–" : $"Dr. {r.Veterinarian.User.FirstName} {r.Veterinarian.User.LastName}")</td>
+                        @if (canEdit)
+                        {
+                            <td class="text-end text-nowrap">
+                                <a asp-area="" asp-controller="Vaccines" asp-action="Edit" asp-route-id="@r.Id" class="btn btn-outline-secondary btn-sm">Düzenle</a>
+                                <a asp-area="" asp-controller="Vaccines" asp-action="Delete" asp-route-id="@r.Id" class="btn btn-outline-danger btn-sm">Sil</a>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

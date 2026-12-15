@@ -8,7 +8,8 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
 {
     public void Configure(EntityTypeBuilder<ApplicationUser> builder)
     {
-        builder.Property(u => u.FirstName).HasMaxLength(50);
-        builder.Property(u => u.LastName).HasMaxLength(50);
+        // Türkçe büyük/küçük harf eşleşmesi: Pet.Name ile aynı gerekçe.
+        builder.Property(u => u.FirstName).HasMaxLength(50).UseCollation("Turkish_CI_AS");
+        builder.Property(u => u.LastName).HasMaxLength(50).UseCollation("Turkish_CI_AS");
     }
 }

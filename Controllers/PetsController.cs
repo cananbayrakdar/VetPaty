@@ -16,24 +16,34 @@ public class PetsController : Controller
     private const long MaxRequestBytes = 3 * 1024 * 1024;
 
     private readonly IPetService _pets;
+    private readonly IVaccineService _vaccines;
     private readonly UserManager<ApplicationUser> _userManager;
 
-    public PetsController(IPetService pets, UserManager<ApplicationUser> userManager)
+    public PetsController(IPetService pets, IVaccineService vaccines, UserManager<ApplicationUser> userManager)
     {
         _pets = pets;
+        _vaccines = vaccines;
         _userManager = userManager;
     }
 
     // Giriş yapan üyenin Id'si cookie'deki kimlikten; formdan veya URL'den asla alınmaz.
     private string CurrentUserId => _userManager.GetUserId(User)!;
 
-    public async Task<IActionResult> Index() => View(await _pets.GetMyPetsAsync(CurrentUserId));
+    public async Task<IActionResult> Index()
+    {
+        ViewData["VaccineAlerts"] = await _vaccines.GetMyDueAlertsAsync(CurrentUserId);
+        return View(await _pets.GetMyPetsAsync(CurrentUserId));
+    }
 
     // Başkasının hayvanının Id'si yazılırsa servis null döner → 404 (D17: kaydın varlığı bile sızmaz).
     public async Task<IActionResult> Details(int id)
     {
         var pet = await _pets.GetMyPetAsync(id, CurrentUserId);
-        return pet is null ? NotFound() : View(pet);
+        if (pet is null)
+            return NotFound();
+
+        ViewData["Vaccines"] = await _vaccines.GetMyPetVaccinesAsync(id, CurrentUserId);
+        return View(pet);
     }
 
     // ---------- Create ----------

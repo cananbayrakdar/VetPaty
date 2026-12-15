@@ -248,12 +248,14 @@ namespace VetPaty.Migrations
                     b.Property<string>("FirstName")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(50)")
+                        .UseCollation("Turkish_CI_AS");
 
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(50)")
+                        .UseCollation("Turkish_CI_AS");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
@@ -653,7 +655,8 @@ namespace VetPaty.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(50)")
+                        .UseCollation("Turkish_CI_AS");
 
                     b.Property<string>("OwnerId")
                         .IsRequired()

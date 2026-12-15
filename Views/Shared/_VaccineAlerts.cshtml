@@ -1,0 +1,55 @@
+@using VetPaty.Common
+@using VetPaty.Dtos.Vaccines
+@model VaccineAlerts
+@{
+    // Üye, Veteriner ve Admin ortak kullanır (Ö9). Üye kendi hayvan sayfasına, personel hasta sayfasına gider.
+    var isMember = User.IsInRole(AppRoles.Member);
+    var controller = isMember ? "Pets" : "Patients";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+
+    var groups = new[]
+    {
+        (Title: "Gecikmiş aşılar", Icon: "bi-exclamation-triangle", Color: "danger", Items: Model.Overdue, Empty: "Gecikmiş aşı yok."),
+        (Title: "Yaklaşan aşılar (30 gün)", Icon: "bi-calendar-event", Color: "warning", Items: Model.Upcoming, Empty: "30 gün içinde aşı yok."),
+    };
+
+    string DaysText(DateOnly due)
+    {
+        var days = due.DayNumber - today.DayNumber;
+        return days < 0 ? $"{-days} gün gecikti" : days == 0 ? "bugün" : $"{days} gün kaldı";
+    }
+}
+<div class="row g-3 mb-4">
+    @foreach (var g in groups)
+    {
+        <div class="col-lg-6">
+            <div class="card h-100 border-@g.Color">
+                <div class="card-body">
+                    <h2 class="h6"><i class="bi @g.Icon me-2"></i>@g.Title <span class="badge text-bg-@g.Color">@g.Items.Count</span></h2>
+                    @if (g.Items.Count == 0)
+                    {
+                        <p class="small text-body-secondary mb-0">@g.Empty</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var i in g.Items)
+                            {
+                                <li class="list-group-item d-flex justify-content-between gap-2 px-0">
+                                    <span>
+                                        <a asp-area="" asp-controller="@controller" asp-action="Details" asp-route-id="@i.PetId">@i.PetName</a> – @i.VaccineName
+                                        @if (!isMember)
+                                        {
+                                            <span class="small text-body-secondary d-block">Sahibi: @i.OwnerName</span>
+                                        }
+                                    </span>
+                                    <span class="small text-nowrap text-end">@i.NextDueDate.ToString("dd.MM.yyyy")<br />@DaysText(i.NextDueDate)</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

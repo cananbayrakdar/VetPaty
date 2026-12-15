@@ -1,0 +1,31 @@
+@model VetPaty.Dtos.Vaccines.VaccineInput
+@* Create ve Edit'in ortak alanları. *@
+
+<div class="mb-3">
+    <label asp-for="VaccineName" class="form-label"></label>
+    <input asp-for="VaccineName" class="form-control" placeholder="örn. Kuduz" />
+    <div class="form-text">Tekrar dozlarda aynı adı kullanın; yeni doz, önceki kaydın uyarısını kapatır.</div>
+    <span asp-validation-for="VaccineName" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6">
+        <label asp-for="AdministeredDate" class="form-label"></label>
+        @* max: jQuery validation'ın "max" kuralı da bu değeri okur; data-msg-max onun Türkçe mesajıdır. *@
+        <input asp-for="AdministeredDate" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")"
+               data-msg-max="Uygulama tarihi gelecekte olamaz." />
+        <span asp-validation-for="AdministeredDate" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="NextDueDate" class="form-label"></label>
+        <input asp-for="NextDueDate" class="form-control" />
+        <div class="form-text">Tekrarı yoksa boş bırakın.</div>
+        <span asp-validation-for="NextDueDate" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-4">
+    <label asp-for="Notes" class="form-label"></label>
+    <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Notes" class="text-danger small"></span>
+</div>

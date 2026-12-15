@@ -1,0 +1,20 @@
+@model VetPaty.Models.Entities.VaccineRecord
+@{
+    ViewData["Title"] = "Aşı Kaydını Sil";
+}
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card border-danger">
+            <div class="card-body p-4">
+                <h1 class="h5 mb-3 text-danger">Aşı kaydı silinsin mi?</h1>
+                <p>@Model.Pet.Name – <strong>@Model.VaccineName</strong>, @Model.AdministeredDate.ToString("dd.MM.yyyy")</p>
+                <p class="small text-body-secondary">Kayıt kalıcı olarak silinir. Yalnızca hatalı girilmiş kayıtları silin.</p>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+                    <button type="submit" class="btn btn-danger">Sil</button>
+                    <a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PetId" class="btn btn-link">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

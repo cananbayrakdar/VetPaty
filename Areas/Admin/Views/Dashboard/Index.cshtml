@@ -9,7 +9,7 @@
         (Title: "Bugünkü randevu", Value: Model.TodayAppointments, Icon: "bi-calendar-day", Color: "primary", Controller: (string?)null),
         (Title: "Aktif veteriner", Value: Model.ActiveVeterinarians, Icon: "bi-person-badge", Color: "success", Controller: (string?)"Veterinarians"),
         (Title: "Üye", Value: Model.Members, Icon: "bi-people", Color: "primary", Controller: (string?)"Users"),
-        (Title: "Kayıtlı hayvan", Value: Model.ActivePets, Icon: "bi-heart", Color: "success", Controller: (string?)null),
+        (Title: "Kayıtlı hayvan", Value: Model.ActivePets, Icon: "bi-heart", Color: "success", Controller: (string?)"Patients"),
         (Title: "Aktif hizmet", Value: Model.ActiveServices, Icon: "bi-clipboard2-pulse", Color: "primary", Controller: (string?)"ClinicServices"),
     };
 }
@@ -26,7 +26,7 @@
                     <div class="fs-3 fw-bold">@c.Value</div>
                     @if (c.Controller is not null)
                     {
-                        <a class="stretched-link small" asp-controller="@c.Controller" asp-action="Index">@c.Title</a>
+                        <a class="stretched-link small" asp-area="@(c.Controller == "Patients" ? "" : "Admin")" asp-controller="@c.Controller" asp-action="Index">@c.Title</a>
                     }
                     else
                     {
@@ -37,6 +37,8 @@
         </div>
     }
 </div>
+
+<partial name="_VaccineAlerts" model='ViewData["VaccineAlerts"]' />
 
 <h2 class="h5 mb-3">Yönetim</h2>
 <div class="list-group">
@@ -54,6 +56,9 @@
     </a>
     <a class="list-group-item list-group-item-action" asp-controller="Users" asp-action="Index">
         <i class="bi bi-people me-2"></i>Kullanıcılar <span class="text-body-secondary small">– roller, hesap kilitleme</span>
+    </a>
+    <a class="list-group-item list-group-item-action" asp-area="" asp-controller="Patients" asp-action="Index">
+        <i class="bi bi-heart-pulse me-2"></i>Hastalar <span class="text-body-secondary small">– tüm hayvanlar ve aşı kayıtları</span>
     </a>
     <span class="list-group-item disabled"><i class="bi bi-calendar-check me-2"></i>Randevular</span>
 </div>

@@ -1,7 +1,9 @@
 @using VetPaty.Common
+@using VetPaty.Models.Entities
 @model VetPaty.Models.Entities.Pet
 @{
     ViewData["Title"] = Model.Name;
+    var vaccines = ViewData["Vaccines"] as List<VaccineRecord> ?? new();
 }
 
 <div class="row g-4">
@@ -31,4 +33,6 @@
     </div>
 </div>
 
-@* Aşı kartı Oturum 07'de, randevu geçmişi Oturum 08/09'da bu sayfaya eklenecek. *@
+@* Üye aşıları yalnızca görüntüler (D16): CanEdit verilmediği için butonlar çıkmaz. *@
+<h2 class="h5 mt-4 mb-2">Aşı geçmişi</h2>
+<partial name="_VaccineHistory" model="vaccines" />

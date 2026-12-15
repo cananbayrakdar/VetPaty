@@ -16,11 +16,13 @@
                 {
                     <li><h6 class="dropdown-header">Yönetici</h6></li>
                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2 me-2"></i>Admin Paneli</a></li>
+                    <li><a class="dropdown-item" asp-area="" asp-controller="Patients" asp-action="Index"><i class="bi bi-heart-pulse me-2"></i>Hastalar</a></li>
                 }
                 @if (User.IsInRole(AppRoles.Veterinarian))
                 {
                     <li><h6 class="dropdown-header">Veteriner</h6></li>
                     <li><a class="dropdown-item" asp-area="Vet" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-clipboard2-pulse me-2"></i>Veteriner Paneli</a></li>
+                    <li><a class="dropdown-item" asp-area="" asp-controller="Patients" asp-action="Index"><i class="bi bi-heart-pulse me-2"></i>Hastalar</a></li>
                 }
                 @if (User.IsInRole(AppRoles.Member))
                 {

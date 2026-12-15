@@ -13,6 +13,10 @@
     <span class="text-body-secondary">Dr. @Model.User.FirstName @Model.User.LastName</span>
 </div>
 
+<partial name="_VaccineAlerts" model='ViewData["VaccineAlerts"]' />
+
+<p><a asp-area="" asp-controller="Patients" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-heart-pulse me-1"></i>Tüm hastalar</a></p>
+
 <div class="alert alert-info small">
     <i class="bi bi-info-circle me-1"></i>Mesai ve izinleriniz klinik yönetimi (Admin) tarafından düzenlenir. Değişiklik için yönetimle iletişime geçin.
 </div>

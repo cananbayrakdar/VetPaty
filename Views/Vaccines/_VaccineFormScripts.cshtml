@@ -1,0 +1,17 @@
+<script>
+    // İstemci kontrolü (S6): sonraki doz, uygulama tarihinden sonra olmalı. Sunucuda VaccineInput.Validate aynı kuralı uygular.
+    // type="date" değeri her zaman "yyyy-MM-dd" olduğu için metin karşılaştırması tarih karşılaştırmasıyla aynıdır.
+    $(function () {
+        $.validator.addMethod('afterAdministered', function (value, element) {
+            var administered = $('#AdministeredDate').val();
+            return this.optional(element) || !administered || value > administered;
+        }, 'Sonraki doz, uygulama tarihinden sonra olmalı.');
+
+        $('#NextDueDate').rules('add', { afterAdministered: true });
+
+        // Uygulama tarihi değişince, dolu olan sonraki doz yeniden kontrol edilir.
+        $('#AdministeredDate').on('change', function () {
+            if ($('#NextDueDate').val()) $('#NextDueDate').valid();
+        });
+    });
+</script>
