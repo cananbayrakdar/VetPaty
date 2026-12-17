@@ -41,7 +41,7 @@ VetPaty, bir veteriner kliniğinin randevu ve hasta takibini yürüten bir ASP.N
 
 ### Kullanılan teknolojiler
 
-ASP.NET Core MVC (.NET 10) · C# · SQL Server LocalDB · Entity Framework Core (Code First, Migrations) · LINQ · ASP.NET Core Identity · ModelContextProtocol.AspNetCore · OpenAPI + Scalar · Bootstrap 5 · HTML5 · CSS3 · JavaScript / jQuery
+ASP.NET Core MVC (.NET 10) · C# · SQL Server LocalDB · Entity Framework Core (Code First, Migrations) · LINQ · ASP.NET Core Identity · ModelContextProtocol.AspNetCore · OpenAPI + Scalar · Bootstrap 5 · HTML5 · CSS3 · JavaScript / jQuery · Chart.js
 
 ## Kurulum
 
@@ -271,6 +271,10 @@ Süre ve ücret randevuya kopyalanır: hizmetin fiyatı sonradan değişse de es
 | Admin paneli | Randevu yönetimi |
 |---|---|
 | ![Admin paneli](screenshots/13-admin-paneli.png) | ![Randevu yönetimi](screenshots/14-randevu-yonetimi.png) |
+
+**Hizmet bazında ciro grafiği:** Admin panelinde, `GET /api/reports/services` ucundan AJAX ile beslenir; tarih aralığı seçilebilir.
+
+![Ciro grafiği](screenshots/19-ciro-grafigi.png)
 
 | Hizmetler | Veterinerler |
 |---|---|

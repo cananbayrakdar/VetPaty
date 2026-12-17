@@ -1,0 +1,39 @@
+@{
+    var to = DateTime.Today;
+    var from = to.AddDays(-30);
+}
+@* Hizmet raporu (Ö2). Veri sayfayla gelmez: script GET /api/reports/services ucundan AJAX ile alır. *@
+<section class="card mb-4" aria-labelledby="reportTitle">
+    <div class="card-body">
+        <h2 id="reportTitle" class="h5">Hizmet bazında ciro</h2>
+        <form id="reportForm" class="row g-2 align-items-end mb-3" novalidate>
+            <div class="col-6 col-md-auto">
+                <label for="reportFrom" class="form-label small mb-1">Başlangıç</label>
+                <input type="date" id="reportFrom" name="from" class="form-control form-control-sm" value="@from.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-6 col-md-auto">
+                <label for="reportTo" class="form-label small mb-1">Bitiş</label>
+                <input type="date" id="reportTo" name="to" class="form-control form-control-sm" value="@to.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary btn-sm">Göster</button>
+            </div>
+        </form>
+
+        <div id="reportMessage" class="alert alert-info d-none" role="status"></div>
+
+        <div id="reportResult" class="d-none">
+            <p class="mb-3">Toplam ciro <strong id="reportTotal" class="fs-4 ms-1"></strong></p>
+            <div id="reportChartBox" class="position-relative">
+                <canvas id="reportChart" role="img" aria-label="Hizmet bazında ciro çubuk grafiği; değerler alttaki tabloda"></canvas>
+            </div>
+            <div class="table-responsive mt-3">
+                <table class="table table-sm mb-1">
+                    <thead><tr><th>Hizmet</th><th class="text-end">Randevu</th><th class="text-end">Tamamlanan</th><th class="text-end">Ciro</th></tr></thead>
+                    <tbody id="reportRows"></tbody>
+                </table>
+            </div>
+            <p class="small text-body-secondary mb-0">Randevu sayısı iptal ve reddedilenleri içermez. Ciro yalnızca tamamlanan randevuların ücretidir.</p>
+        </div>
+    </div>
+</section>

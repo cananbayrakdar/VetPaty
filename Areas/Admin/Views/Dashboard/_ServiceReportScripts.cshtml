@@ -1,0 +1,76 @@
+<script src="~/lib/chart.js/dist/chart.umd.min.js"></script>
+<script>
+    $(function () {
+        var chart = null;
+        var money = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 2 });
+        var css = getComputedStyle(document.documentElement); // renkler site.css paletinden okunur
+        Chart.defaults.font.family = 'Nunito';
+
+        function showMessage(text) {
+            $('#reportMessage').text(text || '').toggleClass('d-none', !text);
+            $('#reportResult').toggleClass('d-none', !!text);
+        }
+
+        function load() {
+            $.getJSON('/api/reports/services', { from: $('#reportFrom').val(), to: $('#reportTo').val() })
+                .done(render)
+                .fail(function (xhr) {
+                    var body = xhr.responseJSON || {};
+                    showMessage(body.detail || 'Rapor yüklenemedi. Tarihleri kontrol edip tekrar deneyin.');
+                });
+        }
+
+        function render(rows) {
+            if (rows.length === 0) { showMessage('Bu tarihler arasında randevu yok.'); return; }
+            showMessage('');
+
+            var total = rows.reduce(function (sum, r) { return sum + r.revenue; }, 0);
+            $('#reportTotal').text(money.format(total));
+
+            var $rows = $('#reportRows').empty();
+            $.each(rows, function (_, r) {
+                $('<tr>').append(
+                    $('<td>').text(r.serviceName),
+                    $('<td class="text-end">').text(r.appointmentCount),
+                    $('<td class="text-end">').text(r.completedCount),
+                    $('<td class="text-end">').text(money.format(r.revenue))).appendTo($rows);
+            });
+
+            if (chart) chart.destroy(); // yeni tarih aralığında eski grafik kaldırılır
+            $('#reportChartBox').height(rows.length * 44 + 40);
+            chart = new Chart($('#reportChart')[0], {
+                type: 'bar',
+                data: {
+                    labels: rows.map(function (r) { return r.serviceName; }),
+                    datasets: [{
+                        data: rows.map(function (r) { return r.revenue; }),
+                        backgroundColor: css.getPropertyValue('--vp-ocean-blue-dark').trim(),
+                        borderRadius: 4,
+                        maxBarThickness: 22
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', // yatay çubuk: uzun hizmet adları rahat okunur
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (c) {
+                                    return money.format(c.parsed.x) + ' (' + rows[c.dataIndex].completedCount + ' tamamlanan randevu)';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { maxTicksLimit: 6, callback: function (v) { return '₺' + v.toLocaleString('tr-TR'); } } },
+                        y: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        $('#reportForm').on('submit', function (e) { e.preventDefault(); load(); });
+        load();
+    });
+</script>

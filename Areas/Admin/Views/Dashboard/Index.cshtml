@@ -34,6 +34,8 @@
     }
 </div>
 
+<partial name="_ServiceReport" />
+
 <partial name="_VaccineAlerts" model='ViewData["VaccineAlerts"]' />
 
 <h2 class="h5 mb-3">Yönetim</h2>
@@ -60,3 +62,7 @@
         <i class="bi bi-calendar-check me-2"></i>Randevular <span class="text-body-secondary small">– onay, red, iptal, tamamlama, muayene notu</span>
     </a>
 </div>
+
+@section Scripts {
+    <partial name="_ServiceReportScripts" />
+}
