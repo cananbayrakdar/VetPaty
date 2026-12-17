@@ -1,0 +1,100 @@
+@using VetPaty.Dtos.ApiTokens
+@model ApiTokenInput
+@{
+    ViewData["Title"] = "Yapay Zekâ Asistanı";
+    var tokens = ViewData["Tokens"] as List<ApiTokenListItem> ?? new();
+    var newToken = ViewData["NewToken"] as string;
+    var mcpUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/mcp";
+}
+
+<h1 class="h3 mb-2">Yapay Zekâ Asistanı</h1>
+<p class="text-body-secondary">
+    Bir yapay zekâ asistanını VetPaty'ye bağlayın: aşı takvimini sorsun, boş saatleri bulsun, sizin için randevu talebi oluştursun.
+    Asistan yalnızca sizin hayvanlarınızı ve randevularınızı görür.
+</p>
+
+@if (newToken is not null)
+{
+    <div class="alert alert-success">
+        <p class="fw-semibold mb-2">Token oluşturuldu. Şimdi kopyalayın, bir daha gösterilmeyecek.</p>
+        <div class="input-group">
+            <input id="newToken" class="form-control font-monospace" readonly value="@newToken" aria-label="Yeni token" />
+            <button type="button" id="copyToken" class="btn btn-success"><i class="bi bi-clipboard me-1"></i>Kopyala</button>
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h5">Yeni token</h2>
+                <form asp-action="Create" method="post">
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" placeholder="ör. Bilgisayarımdaki asistan" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-success">Token üret</button>
+                </form>
+            </div>
+        </div>
+        <div class="card mt-4">
+            <div class="card-body small">
+                <h2 class="h5">Bağlanma bilgileri</h2>
+                <p class="mb-1">Adres (Streamable HTTP): <code>@mcpUrl</code></p>
+                <p class="mb-2">Başlık: <code>Authorization: Bearer vp_…</code></p>
+                <p class="mb-0 text-body-secondary">Token parola gibidir, kimseyle paylaşmayın. Şüphelenirseniz iptal edip yenisini üretin.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <h2 class="h5">Token'larım</h2>
+        @if (tokens.Count == 0)
+        {
+            <div class="alert alert-info">Henüz token üretmediniz.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Ad</th><th>Oluşturma</th><th>Son kullanım</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var t in tokens)
+                        {
+                            <tr>
+                                <td>@t.Name</td>
+                                <td>@t.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@(t.LastUsedAt?.ToString("dd.MM.yyyy HH:mm") ?? "Kullanılmadı")</td>
+                                <td class="text-end">
+                                    @if (t.RevokedAt is null)
+                                    {
+                                        <form asp-action="Revoke" asp-route-id="@t.Id" method="post">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">İptal et</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-secondary">İptal edildi</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $('#copyToken').on('click', function () {
+            $('#newToken').trigger('select');
+            navigator.clipboard.writeText($('#newToken').val());
+            $(this).text('Kopyalandı');
+        });
+    </script>
+}

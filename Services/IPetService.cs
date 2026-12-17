@@ -9,6 +9,7 @@ namespace VetPaty.Services;
 public interface IPetService
 {
     Task<List<Pet>> GetMyPetsAsync(string ownerId);
+    Task<List<Pet>> FindMyPetsByNameAsync(string name, string ownerId);
     Task<Pet?> GetMyPetAsync(int id, string ownerId);
     Task<ServiceResult<int>> CreateAsync(PetInput input, string ownerId);
     Task<ServiceResult> UpdateAsync(int id, PetInput input, string ownerId);

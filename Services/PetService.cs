@@ -30,6 +30,18 @@ public class PetService : IPetService
             .OrderBy(p => p.Name)
             .ToListAsync();
 
+    // Name sütunu Turkish_CI_AS (D102): "ışık" aranınca "IŞIK" da bulunur, ayrıca ToLower gerekmez.
+    public Task<List<Pet>> FindMyPetsByNameAsync(string name, string ownerId)
+    {
+        var trimmed = name.Trim();
+        return MyPets(ownerId)
+            .AsNoTracking()
+            .Include(p => p.Breed)
+            .Where(p => p.Name == trimmed)
+            .OrderBy(p => p.Id)
+            .ToListAsync();
+    }
+
     // Id ve sahip birlikte aranır: Id başkasının hayvanıysa sonuç null, yani "bulunamadı" (S8).
     public Task<Pet?> GetMyPetAsync(int id, string ownerId) =>
         MyPets(ownerId)

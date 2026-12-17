@@ -1,14 +1,19 @@
 using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Unicode;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using ModelContextProtocol;
 using Scalar.AspNetCore;
 using VetPaty.Auth;
 using VetPaty.Common;
 using VetPaty.Data;
 using VetPaty.Data.Seed;
+using VetPaty.Mcp;
 using VetPaty.Models.Entities;
 using VetPaty.Services;
 
@@ -89,6 +94,21 @@ builder.Services.AddAuthentication(options =>
                 ? ApiTokenAuthenticationHandler.SchemeName
                 : IdentityConstants.ApplicationScheme);
 
+// MCP (F15): /mcp ucuna yalnızca token şeması girebilir, cookie ile girilemez (S10, D47).
+const string mcpPolicy = "McpToken";
+builder.Services.AddAuthorization(options => options.AddPolicy(mcpPolicy, policy => policy
+    .AddAuthenticationSchemes(ApiTokenAuthenticationHandler.SchemeName)
+    .RequireRole(AppRoles.Member)));
+
+// Araçlar giriş yapan kullanıcıyı buradan okur. Stateless: sunucu oturum tutmaz, her istek kendi token'ıyla gelir.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<VetPatyTools>(new JsonSerializerOptions(McpJsonUtilities.DefaultOptions)
+    {
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All) // cevapta "\u0131" yerine "ı"
+    });
+
 // OpenAPI belgesi; Scalar deneme sayfası bunu okur (D72).
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecurityTransformer>());
 
@@ -138,6 +158,13 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference(options => options.WithTitle("VetPaty API").DisableDefaultFonts());
 }
+
+app.MapMcp("/mcp").RequireAuthorization(mcpPolicy);
+// Stateless sunucu yalnızca POST kabul eder; MCP istemcisi GET ve DELETE'e 405 bekler. Bu satır olmazsa istek
+// aşağıdaki varsayılan MVC rotasına düşüp 404 döner ve bazı istemciler bağlantıyı kopmuş sayar.
+app.MapMethods("/mcp", [HttpMethods.Get, HttpMethods.Delete], () => Results.StatusCode(StatusCodes.Status405MethodNotAllowed))
+    .RequireAuthorization(mcpPolicy)
+    .ExcludeFromDescription(); // OpenAPI belgesinde görünmesin
 
 // Area rotası önce gelmeli: /Admin → Areas/Admin, DashboardController.Index.
 // {area:exists} yalnızca gerçekten var olan area adlarıyla eşleşir.
