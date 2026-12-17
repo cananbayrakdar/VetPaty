@@ -21,6 +21,7 @@ public interface IVaccineService
 
     // ---- Üye ----
     Task<List<VaccineRecord>?> GetMyPetVaccinesAsync(int petId, string ownerId); // null = hayvan yok veya başkasının
+    Task<VaccineScheduleDto?> GetMyPetScheduleAsync(int petId, string ownerId); // REST API ve MCP
 
     // ---- Uyarılar (Ö9) ----
     Task<VaccineAlerts> GetMyDueAlertsAsync(string ownerId);

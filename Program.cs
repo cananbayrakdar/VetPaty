@@ -1,7 +1,11 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
+using VetPaty.Auth;
 using VetPaty.Common;
 using VetPaty.Data;
 using VetPaty.Data.Seed;
@@ -25,6 +29,7 @@ builder.Services.AddScoped<IPetService, PetService>();
 builder.Services.AddScoped<IPetPhotoStorage, PetPhotoStorage>();
 builder.Services.AddScoped<IVaccineService, VaccineService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddScoped<IApiTokenService, ApiTokenService>();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -50,7 +55,42 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Account/Login";
     options.LogoutPath = "/Account/Logout";
     options.AccessDeniedPath = "/Account/AccessDenied";
+
+    // /api altında sayfaya yönlendirme (302) yerine durum kodu döner (D45): giriş yok → 401, rol yetmiyor → 403.
+    // Diğer adreslerde Identity'nin varsayılan davranışı (Login / AccessDenied sayfası) sürer.
+    var redirectToLogin = options.Events.OnRedirectToLogin;
+    var redirectToAccessDenied = options.Events.OnRedirectToAccessDenied;
+    options.Events.OnRedirectToLogin = context =>
+        StatusForApi(context, StatusCodes.Status401Unauthorized) ?? redirectToLogin(context);
+    options.Events.OnRedirectToAccessDenied = context =>
+        StatusForApi(context, StatusCodes.Status403Forbidden) ?? redirectToAccessDenied(context);
+
+    static Task? StatusForApi(RedirectContext<CookieAuthenticationOptions> context, int statusCode)
+    {
+        if (!context.Request.Path.StartsWithSegments("/api"))
+            return null;
+        context.Response.StatusCode = statusCode;
+        return Task.CompletedTask;
+    }
 });
+
+// İki kimlik yöntemi: tarayıcı cookie, dış istemci Bearer token (D27). Varsayılan şema kendisi doğrulama yapmaz;
+// isteğe bakıp doğru olana yönlendirir: /api altında Bearer başlığı varsa token, diğer her şeyde cookie.
+const string cookieOrToken = "CookieOrToken";
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = cookieOrToken;
+        options.DefaultChallengeScheme = cookieOrToken;
+    })
+    .AddScheme<AuthenticationSchemeOptions, ApiTokenAuthenticationHandler>(ApiTokenAuthenticationHandler.SchemeName, null)
+    .AddPolicyScheme(cookieOrToken, null, options =>
+        options.ForwardDefaultSelector = context =>
+            context.Request.Path.StartsWithSegments("/api") && ApiTokenAuthenticationHandler.HasBearer(context.Request)
+                ? ApiTokenAuthenticationHandler.SchemeName
+                : IdentityConstants.ApplicationScheme);
+
+// OpenAPI belgesi; Scalar deneme sayfası bunu okur (D72).
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecurityTransformer>());
 
 // Cookie her 1 dakikada bir veritabanıyla doğrulanır (varsayılan 30 dk). Kilitlenen veya arşivlenen
 // kullanıcının açık oturumu en geç 1 dakikada sonlanır; ad/rol değişikliği de bu sürede navbar'a yansır.
@@ -91,6 +131,13 @@ app.UseAuthentication(); // Kim? Cookie'den HttpContext.User'ı doldurur.
 app.UseAuthorization();  // Girebilir mi? [Authorize] kurallarını uygular.
 
 app.MapStaticAssets();
+
+// API deneme sayfası: /scalar. Yalnızca geliştirme ortamında (D48).
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference(options => options.WithTitle("VetPaty API").DisableDefaultFonts());
+}
 
 // Area rotası önce gelmeli: /Admin → Areas/Admin, DashboardController.Index.
 // {area:exists} yalnızca gerçekten var olan area adlarıyla eşleşir.

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using VetPaty.Dtos.Appointments;
+using VetPaty.Dtos.Veterinarians;
 using VetPaty.Services;
 
 namespace VetPaty.Api;
@@ -13,10 +14,19 @@ public class VeterinariansController : ControllerBase
 {
     private readonly IAppointmentService _appointments;
 
-    public VeterinariansController(IAppointmentService appointments)
+    private readonly IVeterinarianService _veterinarians;
+
+    public VeterinariansController(IAppointmentService appointments, IVeterinarianService veterinarians)
     {
         _appointments = appointments;
+        _veterinarians = veterinarians;
     }
+
+    // GET /api/veterinarians?specialtyId=2 — specialtyId yoksa tüm aktif hekimler.
+    [HttpGet]
+    [ProducesResponseType<List<VeterinarianPublicDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAll([FromQuery] int? specialtyId) =>
+        Ok(await _veterinarians.GetPublicListAsync(specialtyId));
 
     // GET /api/veterinarians/available?serviceId=1&date=2026-12-21
     // Uygun saat çıkmaması hata değildir: 200 döner, nedenler listede yazar.
@@ -27,8 +37,6 @@ public class VeterinariansController : ControllerBase
         [FromQuery, BindRequired] int serviceId, [FromQuery, BindRequired] DateOnly date)
     {
         var result = await _appointments.GetAvailabilityAsync(serviceId, date);
-        return result.Succeeded
-            ? Ok(result.Value)
-            : Problem(detail: result.ErrorMessage, statusCode: StatusCodes.Status400BadRequest);
+        return result.Succeeded ? Ok(result.Value) : this.ToProblem(result);
     }
 }

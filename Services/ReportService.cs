@@ -42,4 +42,30 @@ public class ReportService : IReportService
 
         return new AdminDashboardDto(pending, todayCount, vets, members, pets, services);
     }
+
+    // Hizmet bazında randevu sayısı ve ciro. Ücret hizmetten değil randevudan okunur (D10): hizmete sonradan
+    // zam gelse de geçmişin cirosu değişmez.
+    public async Task<ServiceResult<List<ServiceReportItem>>> GetServiceReportAsync(DateOnly from, DateOnly to)
+    {
+        if (from > to)
+            return ServiceResult<List<ServiceReportItem>>.Fail(
+                ServiceErrorType.Validation, "Başlangıç tarihi bitiş tarihinden sonra olamaz.");
+
+        var start = from.ToDateTime(TimeOnly.MinValue);
+        var end = to.ToDateTime(TimeOnly.MaxValue); // bitiş günü dahil
+
+        // GroupBy SQL'de çalışır (GROUP BY + COUNT + SUM): randevular belleğe çekilmez.
+        var rows = await _db.Appointments
+            .Where(a => a.StartTime >= start && a.StartTime <= end
+                        && a.Status != AppointmentStatus.Cancelled && a.Status != AppointmentStatus.Rejected)
+            .GroupBy(a => new { a.ClinicServiceId, a.ClinicService.Name })
+            .Select(g => new ServiceReportItem(
+                g.Key.ClinicServiceId, g.Key.Name, g.Count(),
+                g.Count(a => a.Status == AppointmentStatus.Completed),
+                g.Sum(a => a.Status == AppointmentStatus.Completed ? a.Price : 0)))
+            .ToListAsync();
+
+        return ServiceResult<List<ServiceReportItem>>.Success(
+            rows.OrderByDescending(r => r.Revenue).ThenBy(r => r.ServiceName).ToList());
+    }
 }

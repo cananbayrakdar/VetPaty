@@ -139,8 +139,33 @@ public class VaccineService : IVaccineService
             .AsNoTracking()
             .Where(r => r.PetId == petId)
             .Include(r => r.Veterinarian!.User)
-            .OrderByDescending(r => r.AdministeredDate)
+            .OrderByDescending(r => r.AdministeredDate).ThenByDescending(r => r.Id)
             .ToListAsync();
+    }
+
+    public async Task<VaccineScheduleDto?> GetMyPetScheduleAsync(int petId, string ownerId)
+    {
+        var records = await GetMyPetVaccinesAsync(petId, ownerId); // sahiplik kontrolü burada
+        if (records is null)
+            return null;
+
+        var petName = await _db.Pets.Where(p => p.Id == petId).Select(p => p.Name).FirstAsync();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        // Kayıtlar yeniden eskiye sıralı: her aşı adının ilk kaydı, o aşının son dozudur (D101).
+        var nextDoses = records
+            .GroupBy(r => r.VaccineName, StringComparer.CurrentCultureIgnoreCase)
+            .Select(g => g.First())
+            .Where(r => r.NextDueDate is not null)
+            .OrderBy(r => r.NextDueDate)
+            .Select(r => new VaccineNextDoseDto(r.VaccineName, r.NextDueDate!.Value, r.NextDueDate < today))
+            .ToList();
+
+        var history = records.Select(r => new VaccineDoseDto(
+            r.VaccineName, r.AdministeredDate, r.NextDueDate,
+            r.Veterinarian is null ? null : $"Dr. {r.Veterinarian.User.FirstName} {r.Veterinarian.User.LastName}")).ToList();
+
+        return new VaccineScheduleDto(petId, petName, history, nextDoses);
     }
 
     // ---------- Uyarılar (Ö9) ----------
