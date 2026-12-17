@@ -38,7 +38,7 @@ public class ClinicSettingsService : IClinicSettingsService
 
         var days = input.Days.ToDictionary(d => d.DayOfWeek);
 
-        // Kural: aktif veterinerlerin mesaileri klinik saatlerine sığmalı (Oturum 05'teki mesai kuralının diğer yüzü).
+        // Kural: aktif veterinerlerin mesaileri klinik saatlerine sığmalı (mesai kuralının diğer yüzü).
         // Randevular da mesaiye sığmak zorunda olduğu için bu kontrol dolaylı olarak randevuları da korur.
         var availabilities = await _db.VetAvailabilities
             .Where(a => a.Veterinarian.IsActive)

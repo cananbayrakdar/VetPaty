@@ -9,7 +9,7 @@
     <div class="col-lg-8">
         <div class="card">
             <div class="card-body p-4">
-                <h1 class="h4 mb-3">@petName: yeni aşı kaydı</h1>
+                <h1 class="h3 mb-3">@petName: yeni aşı kaydı</h1>
                 <form asp-action="Create" asp-route-petId="@petId" method="post" novalidate>
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger vp-pre-line" role="alert"></div>
                     <partial name="_Form" model="Model" />

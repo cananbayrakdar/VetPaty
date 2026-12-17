@@ -20,6 +20,10 @@
             </tr>
         </thead>
         <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="3" class="text-center text-body-secondary">Henüz uzmanlık alanı yok.</td></tr>
+            }
             @foreach (var s in Model)
             {
                 <tr>

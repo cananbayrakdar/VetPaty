@@ -380,7 +380,7 @@ public class VeterinarianService : IVeterinarianService
     // Okuma
     // ============================================================
 
-    // LINQ filtreleme: uzmanlık seçilirse yalnızca o uzmanlığa sahip aktif veterinerler (Oturum 11'de API de bunu kullanacak).
+    // LINQ filtreleme: uzmanlık seçilirse yalnızca o uzmanlığa sahip aktif veterinerler (API de aynı metodu kullanır).
     public async Task<List<VeterinarianPublicDto>> GetPublicListAsync(int? specialtyId)
     {
         var rows = await _db.Veterinarians

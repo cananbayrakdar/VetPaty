@@ -9,7 +9,7 @@
     var vets = ViewData["Vets"] as List<VeterinarianListItem>; // yalnızca Admin'de dolu
 }
 
-<h1 class="h4 mb-3"><i class="bi bi-calendar-check me-2"></i>@(vets is null ? "Randevularım" : "Randevular")</h1>
+<h1 class="h3 mb-3"><i class="bi bi-calendar-check me-2"></i>@(vets is null ? "Randevularım" : "Randevular")</h1>
 
 <form method="get" class="row g-2 mb-3 align-items-end">
     <div class="col-sm-6 col-md-3">
