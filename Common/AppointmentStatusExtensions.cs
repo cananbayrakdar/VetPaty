@@ -15,6 +15,10 @@ public static class AppointmentStatusExtensions
         _ => status.ToString()
     };
 
+    // RejectionReason sütunu iki durumda kullanılır; başlığı duruma göre değişir (D111).
+    public static string ReasonLabel(this AppointmentStatus status) =>
+        status == AppointmentStatus.Cancelled ? "İptal nedeni" : "Red nedeni";
+
     public static string BadgeColor(this AppointmentStatus status) => status switch
     {
         AppointmentStatus.Pending => "warning",

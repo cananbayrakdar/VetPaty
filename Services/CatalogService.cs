@@ -69,6 +69,11 @@ public class CatalogService : ICatalogService
     // D12 + A8: ileri tarihli aktif randevu varsa engelle; geçmişi varsa arşivle; hiç randevusu yoksa sil.
     public async Task<ServiceResult<DeleteOutcome>> DeleteServiceAsync(int id)
     {
+        // Exclusive kilit (D110): bu hizmetle süren randevu kayıtlarının bitmesini bekler, yenilerini bekletir.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        if (!await _db.LockServiceForArchiveAsync(id))
+            return ServiceResult<DeleteOutcome>.Fail(ServiceErrorType.Conflict, AppointmentLocks.BusyMessage);
+
         var service = await _db.ClinicServices.FindAsync(id);
         if (service is null)
             return ServiceResult<DeleteOutcome>.Fail(ServiceErrorType.NotFound, "Hizmet bulunamadı.");
@@ -83,12 +88,14 @@ public class CatalogService : ICatalogService
         {
             service.IsActive = false; // geçmiş randevular hizmete bağlı kalır, yeni randevu alınamaz
             await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
             return ServiceResult<DeleteOutcome>.Success(DeleteOutcome.Archived);
         }
 
         // Veteriner–hizmet eşleşmeleri cascade ile silinir (D62).
         _db.ClinicServices.Remove(service);
         await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return ServiceResult<DeleteOutcome>.Success(DeleteOutcome.Deleted);
     }
 

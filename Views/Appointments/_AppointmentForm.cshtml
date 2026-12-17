@@ -1,0 +1,75 @@
+@using VetPaty.Dtos.Appointments
+@using VetPaty.Models.Entities
+@model AppointmentInput
+@{
+    // Create ve Edit'in ortak formu. Editing yalnızca düzenlemede doludur.
+    var editing = ViewData["Editing"] as AppointmentListItem;
+    var pets = ViewData["Pets"] as List<Pet> ?? new();
+    var services = ViewData["Services"] as List<ClinicService> ?? new();
+    var today = DateTime.Today;
+}
+@* Gönderim _AppointmentScripts içindeki AJAX ile. Gizli antiforgery token'ını script başlığa koyar.
+   data-slots-url: yeni randevuda herkese açık API; düzenlemede randevunun kendi saatini boş sayan, sahiplik kontrollü adres. *@
+<form id="appointmentForm" method="post" novalidate
+      action="@(editing is null ? Url.Action("Create") : Url.Action("Edit", new { id = editing.Id }))"
+      data-slots-url="@(editing is null ? "/api/veterinarians/available" : Url.Action("Slots", new { id = editing.Id }))"
+      data-vet="@editing?.VeterinarianId" data-start="@editing?.StartTime.ToString("yyyy-MM-ddTHH:mm:ss")">
+    @Html.AntiForgeryToken()
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <label asp-for="PetId" class="form-label"></label>
+            <select asp-for="PetId" class="form-select">
+                <option value="">Seçin</option>
+                @foreach (var p in pets)
+                {
+                    <option value="@p.Id" selected="@(Model.PetId == p.Id)">@p.Name</option>
+                }
+            </select>
+            <span asp-validation-for="PetId" class="text-danger small"></span>
+        </div>
+        <div class="col-md-5">
+            <label asp-for="ClinicServiceId" class="form-label"></label>
+            <select asp-for="ClinicServiceId" class="form-select">
+                <option value="">Seçin</option>
+                @foreach (var s in services)
+                {
+                    <option value="@s.Id" selected="@(Model.ClinicServiceId == s.Id)">@s.Name – @s.DurationMinutes dk, @s.Price.ToString("C0")</option>
+                }
+            </select>
+            <span asp-validation-for="ClinicServiceId" class="text-danger small"></span>
+        </div>
+        <div class="col-md-3">
+            @* Tarih tek başına gönderilmez: seçilen saat düğmesi tarih ve saati birlikte taşır. *@
+            <label for="date" class="form-label">Tarih</label>
+            <input type="date" id="date" name="date" class="form-control" required value="@editing?.StartTime.ToString("yyyy-MM-dd")"
+                   min="@today.ToString("yyyy-MM-dd")" max="@today.AddDays(90).ToString("yyyy-MM-dd")"
+                   data-msg-required="Tarih seçin." data-msg-min="Geçmiş bir tarih seçilemez."
+                   data-msg-max="En fazla 90 gün sonrası seçilebilir." />
+            <span class="text-danger small" data-valmsg-for="date" data-valmsg-replace="true"></span>
+        </div>
+    </div>
+
+    @if (editing is not null)
+    {
+        <div class="alert alert-info small">
+            Hizmeti değiştirmezseniz randevunuzun süresi (@editing.DurationMinutes dk) ve ücreti (@editing.Price.ToString("C")) aynı kalır.
+            Hizmeti değiştirirseniz listede yazan güncel süre ve ücret uygulanır.
+        </div>
+    }
+
+    <h2 class="h5">Uygun saatler</h2>
+    <div id="slots" class="mb-3" aria-live="polite">
+        <p class="text-body-secondary small">Hizmet ve tarih seçince saatler burada listelenir.</p>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="OwnerNote" class="form-label"></label>
+        <textarea asp-for="OwnerNote" class="form-control" rows="2" placeholder="Şikâyet veya belirtmek istedikleriniz"></textarea>
+        <span asp-validation-for="OwnerNote" class="text-danger small"></span>
+    </div>
+
+    <div id="formError" class="alert alert-danger d-none" role="alert"></div>
+    <p id="selection" class="fw-semibold"></p>
+    <button type="submit" class="btn btn-success">@(editing is null ? "Randevu talebi gönder" : "Değişiklikleri kaydet")</button>
+    <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+</form>

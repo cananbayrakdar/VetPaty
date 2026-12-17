@@ -1,5 +1,4 @@
-using System.Data;
-using Microsoft.Data.SqlClient;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using VetPaty.Common;
 using VetPaty.Data;
@@ -13,7 +12,6 @@ public class AppointmentService : IAppointmentService
 {
     private const int SlotMinutes = 15;
     private const int MaxDaysAhead = 90;
-    private const int LockTimeoutMs = 5000;
 
     private readonly ApplicationDbContext _db;
 
@@ -22,7 +20,23 @@ public class AppointmentService : IAppointmentService
         _db = db;
     }
 
-    public async Task<ServiceResult<List<VeterinarianAvailabilityDto>>> GetAvailabilityAsync(int serviceId, DateOnly date)
+    // ---------- Uygun saatler ----------
+
+    public Task<ServiceResult<List<VeterinarianAvailabilityDto>>> GetAvailabilityAsync(int serviceId, DateOnly date) =>
+        BuildAvailabilityAsync(serviceId, date, editing: null);
+
+    // Düzenleme formu: randevunun kendi saati "dolu" görünmez. Sahiplik istediği için herkese açık uçtan ayrıdır.
+    public async Task<ServiceResult<List<VeterinarianAvailabilityDto>>> GetEditAvailabilityAsync(
+        int id, int serviceId, DateOnly date, string ownerId)
+    {
+        var appointment = await MyAppointments(ownerId).AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
+        if (appointment is null)
+            return ServiceResult<List<VeterinarianAvailabilityDto>>.Fail(ServiceErrorType.NotFound, "Randevu bulunamadı.");
+        return await BuildAvailabilityAsync(serviceId, date, appointment);
+    }
+
+    private async Task<ServiceResult<List<VeterinarianAvailabilityDto>>> BuildAvailabilityAsync(
+        int serviceId, DateOnly date, Appointment? editing)
     {
         var dateError = CheckDate(date);
         if (dateError is not null)
@@ -34,12 +48,20 @@ public class AppointmentService : IAppointmentService
 
         var hours = await GetClinicHoursAsync(date);
         var vetDays = await LoadVetDaysAsync(
-            _db.Veterinarians.Where(v => v.IsActive && v.ClinicServices.Any(s => s.Id == serviceId)), date);
+            _db.Veterinarians.Where(v => v.IsActive && v.ClinicServices.Any(s => s.Id == serviceId)), date, editing?.Id);
 
+        var duration = SnapshotFor(service, editing).Duration;
         var now = DateTime.Now;
         return ServiceResult<List<VeterinarianAvailabilityDto>>.Success(
-            vetDays.Select(vet => BuildAvailability(vet, hours, date, service.DurationMinutes, now)).ToList());
+            vetDays.Select(vet => BuildAvailability(vet, hours, date, duration, now)).ToList());
     }
+
+    // Süre ve ücret randevu alınırken hizmetten kopyalanır (D10). Düzenlemede hizmet aynıysa üyenin aldığı
+    // süre ve ücret korunur; yalnızca hizmet değişirse güncel değerler kopyalanır (D112).
+    private static (int Duration, decimal Price) SnapshotFor(ClinicService service, Appointment? editing) =>
+        editing is not null && editing.ClinicServiceId == service.Id
+            ? (editing.DurationMinutes, editing.Price)
+            : (service.DurationMinutes, service.Price);
 
     private static string? CheckDate(DateOnly date)
     {
@@ -51,24 +73,179 @@ public class AppointmentService : IAppointmentService
         return null;
     }
 
-    // ---------- Üye: listeleme ve oluşturma ----------
+    // ---------- Sahiplik: kim hangi randevuya ulaşır? (D17, D18) ----------
+
+    private IQueryable<Appointment> MyAppointments(string ownerId) =>
+        _db.Appointments.Where(a => a.Pet.OwnerId == ownerId);
+
+    // Admin tüm randevular; veteriner yalnızca kendi randevuları. Kapsam dışındaki kayıt "bulunamadı" olur.
+    private IQueryable<Appointment> StaffAppointments(string currentUserId, bool isAdmin) =>
+        isAdmin ? _db.Appointments : _db.Appointments.Where(a => a.Veterinarian.UserId == currentUserId);
+
+    // ---------- Listeler ----------
+
+    // EF bu ifadeyi SQL'e çevirir: yalnızca gereken sütunlar okunur. Üye ve personel aynı dönüşümü kullanır.
+    private static readonly Expression<Func<Appointment, AppointmentListItem>> ToListItem = a => new AppointmentListItem
+    {
+        Id = a.Id,
+        PetId = a.PetId,
+        VeterinarianId = a.VeterinarianId,
+        ClinicServiceId = a.ClinicServiceId,
+        StartTime = a.StartTime,
+        EndTime = a.EndTime,
+        DurationMinutes = a.DurationMinutes,
+        Price = a.Price,
+        Status = a.Status,
+        PetName = a.Pet.Name,
+        OwnerName = a.Pet.Owner.FirstName + " " + a.Pet.Owner.LastName,
+        VeterinarianName = "Dr. " + a.Veterinarian.User.FirstName + " " + a.Veterinarian.User.LastName,
+        ServiceName = a.ClinicService.Name,
+        OwnerNote = a.OwnerNote,
+        RejectionReason = a.RejectionReason,
+        CreatedAt = a.CreatedAt,
+        StatusChangedAt = a.StatusChangedAt,
+        ExaminationNotes = a.ExaminationNote!.Notes, // not yoksa SQL'de LEFT JOIN → null
+        Treatment = a.ExaminationNote.Treatment
+    };
 
     public Task<List<AppointmentListItem>> GetMyAppointmentsAsync(string ownerId) =>
-        _db.Appointments
-            .Where(a => a.Pet.OwnerId == ownerId)
-            .OrderByDescending(a => a.StartTime)
-            .Select(a => new AppointmentListItem(
-                a.Id, a.StartTime, a.EndTime, a.Pet.Name,
-                "Dr. " + a.Veterinarian.User.FirstName + " " + a.Veterinarian.User.LastName,
-                a.ClinicService.Name, a.DurationMinutes, a.Price, a.Status, a.OwnerNote, a.RejectionReason))
+        MyAppointments(ownerId).OrderByDescending(a => a.StartTime).Select(ToListItem).ToListAsync();
+
+    public Task<AppointmentListItem?> GetMyAppointmentAsync(int id, string ownerId) =>
+        MyAppointments(ownerId).Where(a => a.Id == id).Select(ToListItem).FirstOrDefaultAsync();
+
+    public Task<AppointmentListItem?> GetForStaffAsync(int id, string currentUserId, bool isAdmin) =>
+        StaffAppointments(currentUserId, isAdmin).Where(a => a.Id == id).Select(ToListItem).FirstOrDefaultAsync();
+
+    public Task<List<AppointmentListItem>> GetForStaffAsync(AppointmentFilter filter, string currentUserId, bool isAdmin)
+    {
+        var query = StaffAppointments(currentUserId, isAdmin);
+
+        if (filter.Status == AppointmentFilter.Valid)
+            query = query.Where(a => a.Status != AppointmentStatus.Cancelled && a.Status != AppointmentStatus.Rejected);
+        else if (Enum.TryParse<AppointmentStatus>(filter.Status, out var status))
+            query = query.Where(a => a.Status == status);
+
+        if (filter.VeterinarianId is not null)
+            query = query.Where(a => a.VeterinarianId == filter.VeterinarianId);
+
+        if (filter.From is DateOnly from)
+        {
+            var start = from.ToDateTime(TimeOnly.MinValue);
+            query = query.Where(a => a.StartTime >= start);
+        }
+        if (filter.To is DateOnly to)
+        {
+            var end = to.ToDateTime(TimeOnly.MaxValue); // bitiş günü dahil
+            query = query.Where(a => a.StartTime <= end);
+        }
+
+        return query.OrderByDescending(a => a.StartTime).Select(ToListItem).ToListAsync();
+    }
+
+    public async Task<VetPanelDto> GetVetPanelAsync(string currentUserId)
+    {
+        var now = DateTime.Now;
+        var today = now.Date;
+        var tomorrow = today.AddDays(1);
+
+        var items = await StaffAppointments(currentUserId, isAdmin: false)
+            .Where(a => a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved
+                        || (a.Status == AppointmentStatus.Completed && a.StartTime >= today && a.StartTime < tomorrow))
+            .OrderBy(a => a.StartTime)
+            .Select(ToListItem)
             .ToListAsync();
 
-    // ARCHITECTURE §5'teki kuralların tamamı burada, kilit altında kontrol edilir.
+        var approved = items.Where(i => i.Status == AppointmentStatus.Approved).ToList();
+        return new VetPanelDto(
+            Pending: items.Where(i => i.Status == AppointmentStatus.Pending).ToList(),
+            ToComplete: approved.Where(i => i.StartTime <= now).ToList(), // başladı ama kapatılmadı (önceki günler dahil)
+            Today: items.Where(i => i.Status == AppointmentStatus.Completed)
+                .Concat(approved.Where(i => i.StartTime > now && i.StartTime < tomorrow)).ToList(),
+            Upcoming: approved.Where(i => i.StartTime >= tomorrow).ToList());
+    }
+
+    // ---------- Durum değişiklikleri ----------
+
+    public Task<ServiceResult> CancelAsync(int id, string ownerId) =>
+        ExecuteAsync(MyAppointments(ownerId), id, AppointmentAction.CancelByMember,
+            a => SetStatus(a, AppointmentStatus.Cancelled));
+
+    public Task<ServiceResult> ApproveAsync(int id, string currentUserId, bool isAdmin) =>
+        ExecuteAsync(StaffAppointments(currentUserId, isAdmin), id, AppointmentAction.Approve,
+            a => SetStatus(a, AppointmentStatus.Approved));
+
+    public Task<ServiceResult> RejectAsync(int id, AppointmentReasonInput input, string currentUserId, bool isAdmin) =>
+        ExecuteAsync(StaffAppointments(currentUserId, isAdmin), id, AppointmentAction.Reject,
+            a => SetStatus(a, AppointmentStatus.Rejected, input.Reason));
+
+    public Task<ServiceResult> CancelByAdminAsync(int id, AppointmentReasonInput input) =>
+        ExecuteAsync(_db.Appointments, id, AppointmentAction.CancelByAdmin,
+            a => SetStatus(a, AppointmentStatus.Cancelled, input.Reason));
+
+    public Task<ServiceResult> CompleteAsync(int id, string currentUserId, bool isAdmin) =>
+        ExecuteAsync(StaffAppointments(currentUserId, isAdmin), id, AppointmentAction.Complete,
+            a => SetStatus(a, AppointmentStatus.Completed));
+
+    // Randevu başına bir not: yoksa oluşturulur, varsa güncellenir.
+    public Task<ServiceResult> SaveNoteAsync(int id, ExaminationNoteInput input, string currentUserId, bool isAdmin) =>
+        ExecuteAsync(StaffAppointments(currentUserId, isAdmin), id, AppointmentAction.WriteNote, a =>
+        {
+            a.ExaminationNote ??= new ExaminationNote { CreatedAt = DateTime.Now };
+            a.ExaminationNote.Notes = input.Notes.Trim();
+            a.ExaminationNote.Treatment = Clean(input.Treatment);
+        });
+
+    public Task<ServiceResult> DeleteAsync(int id) =>
+        ExecuteAsync(_db.Appointments, id, AppointmentAction.Delete, a => _db.Appointments.Remove(a));
+
+    // Var olan randevuya dokunan her işlemin ortak yolu: kilit → sahiplik → durum kuralı → değişiklik → kayıt.
+    // Kilit sayesinde "veteriner onaylıyor" ile "üye iptal ediyor" aynı anda gelirse ikincisi güncel durumu görür.
+    private async Task<ServiceResult> ExecuteAsync(
+        IQueryable<Appointment> scope, int id, AppointmentAction action, Action<Appointment> change)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        if (!await _db.LockAppointmentAsync(id))
+            return ServiceResult.Fail(ServiceErrorType.Conflict, AppointmentLocks.BusyMessage);
+
+        var appointment = await scope.Include(a => a.ExaminationNote).FirstOrDefaultAsync(a => a.Id == id);
+        if (appointment is null)
+            return ServiceResult.Fail(ServiceErrorType.NotFound, "Randevu bulunamadı.");
+
+        var problem = AppointmentRules.Check(action, appointment.Status, appointment.StartTime, DateTime.Now);
+        if (problem is not null)
+            return ServiceResult.Fail(ServiceErrorType.Conflict, problem);
+
+        change(appointment);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return ServiceResult.Success();
+    }
+
+    private static void SetStatus(Appointment appointment, AppointmentStatus status, string? reason = null)
+    {
+        appointment.Status = status;
+        appointment.RejectionReason = Clean(reason);
+        appointment.StatusChangedAt = DateTime.Now;
+    }
+
+    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    // ---------- Oluşturma ve düzenleme ----------
+
+    public Task<ServiceResult<int>> CreateAsync(AppointmentInput input, string ownerId) =>
+        SaveAsync(input, ownerId, appointmentId: null);
+
+    public Task<ServiceResult<int>> UpdateAsync(int id, AppointmentInput input, string ownerId) =>
+        SaveAsync(input, ownerId, id);
+
+    // ARCHITECTURE §5'teki 10 kural burada, kilit altında kontrol edilir; oluşturma ve düzenleme aynı yoldan geçer (D14).
     // Formdaki saat listesi yalnızca bilgi verir; arada başkası aynı saati almış olabilir.
-    public async Task<ServiceResult<int>> CreateAsync(AppointmentInput input, string ownerId)
+    private async Task<ServiceResult<int>> SaveAsync(AppointmentInput input, string ownerId, int? appointmentId)
     {
         var petId = input.PetId!.Value;
         var vetId = input.VeterinarianId!.Value;
+        var serviceId = input.ClinicServiceId!.Value;
         var start = input.StartTime!.Value;
         var date = DateOnly.FromDateTime(start);
 
@@ -82,10 +259,26 @@ public class AppointmentService : IAppointmentService
         // Hata dönüşlerinde commit edilmeyen transaction, using sonunda geri alınır ve kilitler bırakılır.
         await using var transaction = await _db.Database.BeginTransactionAsync();
 
-        // Kilit sırası HER YERDE aynı: önce hayvan, sonra veteriner (D104). Ters sırada kilit alan iki istek
-        // birbirini bekleyip kilitlenebilirdi (deadlock). Kilitler kontrollerden önce alınır.
-        if (!await AcquireLockAsync($"pet-{petId}") || !await AcquireLockAsync($"vet-{vetId}"))
-            return ServiceResult<int>.Fail(ServiceErrorType.Conflict, "Sistem şu an yoğun. Lütfen tekrar deneyin.");
+        // Sabit sıra (AppointmentLocks): randevu → hayvan → veteriner → hizmet. Düzenlemede YENİ hayvan ve YENİ
+        // veteriner kilitlenir; eskilerin kilidi gerekmez, çünkü eski saat yalnızca boşalır ve çakışma yaratamaz (D42).
+        if ((appointmentId is int lockId && !await _db.LockAppointmentAsync(lockId))
+            || !await _db.LockPetAsync(petId)
+            || !await _db.LockVetAsync(vetId)
+            || !await _db.LockServiceForBookingAsync(serviceId))
+            return ServiceResult<int>.Fail(ServiceErrorType.Conflict, AppointmentLocks.BusyMessage);
+
+        // Düzenleme: randevu üyenin mi ve hâlâ düzenlenebilir mi?
+        Appointment? existing = null;
+        if (appointmentId is not null)
+        {
+            existing = await MyAppointments(ownerId).FirstOrDefaultAsync(a => a.Id == appointmentId);
+            if (existing is null)
+                return ServiceResult<int>.Fail(ServiceErrorType.NotFound, "Randevu bulunamadı.");
+
+            var editProblem = AppointmentRules.Check(AppointmentAction.Edit, existing.Status, existing.StartTime, DateTime.Now);
+            if (editProblem is not null)
+                return ServiceResult<int>.Fail(ServiceErrorType.Conflict, editProblem);
+        }
 
         // 1. Hayvan giriş yapan üyenin mi? Değilse "yok" sayılır → 404 (D17).
         var pet = await _db.Pets.AsNoTracking()
@@ -95,66 +288,52 @@ public class AppointmentService : IAppointmentService
 
         // 2. Hizmet aktif mi?
         var service = await _db.ClinicServices.AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Id == input.ClinicServiceId && s.IsActive);
+            .FirstOrDefaultAsync(s => s.Id == serviceId && s.IsActive);
         if (service is null)
             return Invalid("Hizmet bulunamadı.");
 
         // 3. Veteriner aktif mi ve bu hizmeti veriyor mu?
         var vet = (await LoadVetDaysAsync(_db.Veterinarians.Where(v =>
-            v.Id == vetId && v.IsActive && v.ClinicServices.Any(s => s.Id == service.Id)), date)).SingleOrDefault();
+            v.Id == vetId && v.IsActive && v.ClinicServices.Any(s => s.Id == serviceId)), date, appointmentId)).SingleOrDefault();
         if (vet is null)
             return Invalid("Seçilen veteriner bu hizmeti vermiyor.");
 
         // 4–8. Geçmiş zaman, klinik saati, mesai, izin, veterinerin dolu saatleri: listeyle aynı metot.
-        var end = start.AddMinutes(service.DurationMinutes);
+        var (duration, price) = SnapshotFor(service, existing);
+        var end = start.AddMinutes(duration);
         var problem = FindProblem(start, end, await GetClinicHoursAsync(date), vet, DateTime.Now);
         if (problem is not null)
             return ServiceResult<int>.Fail(ServiceErrorType.Conflict, $"{vet.FullName}, {start:dd.MM.yyyy HH:mm}: {problem}");
 
-        // 10. Hayvanın aynı saatte başka bir veterinerde randevusu var mı?
+        // 10. Hayvanın aynı saatte başka bir randevusu var mı? (düzenlenen randevunun kendisi hariç)
         var petBusy = await _db.Appointments.Active()
-            .Where(a => a.PetId == petId && a.StartTime < end && start < a.EndTime)
+            .Where(a => a.PetId == petId && a.Id != appointmentId && a.StartTime < end && start < a.EndTime)
             .Select(a => new { a.StartTime, a.EndTime })
             .FirstOrDefaultAsync();
         if (petBusy is not null)
             return ServiceResult<int>.Fail(ServiceErrorType.Conflict,
                 $"{pet.Name} için {petBusy.StartTime:HH:mm}–{petBusy.EndTime:HH:mm} arasında başka bir randevu var.");
 
-        // 9. Kayıt: süre ve ücret o anki hizmetten kopyalanır (snapshot, D10).
-        var appointment = new Appointment
-        {
-            PetId = petId,
-            VeterinarianId = vetId,
-            ClinicServiceId = service.Id,
-            StartTime = start,
-            EndTime = end,
-            DurationMinutes = service.DurationMinutes,
-            Price = service.Price,
-            Status = AppointmentStatus.Pending,
-            OwnerNote = string.IsNullOrWhiteSpace(input.OwnerNote) ? null : input.OwnerNote.Trim(),
-            CreatedAt = DateTime.Now
-        };
-        _db.Appointments.Add(appointment);
+        // 9. Kayıt. Yeni randevu Pending başlar; düzenlenen zaten Pending'dir.
+        var appointment = existing ?? new Appointment { Status = AppointmentStatus.Pending, CreatedAt = DateTime.Now };
+        appointment.PetId = petId;
+        appointment.VeterinarianId = vetId;
+        appointment.ClinicServiceId = serviceId;
+        appointment.StartTime = start;
+        appointment.EndTime = end;
+        appointment.DurationMinutes = duration;
+        appointment.Price = price;
+        appointment.OwnerNote = Clean(input.OwnerNote);
+        if (existing is null)
+            _db.Appointments.Add(appointment);
+
         await _db.SaveChangesAsync();
-        await transaction.CommitAsync(); // iki kilit de burada kendiliğinden bırakılır
+        await transaction.CommitAsync(); // bütün kilitler burada kendiliğinden bırakılır
         return ServiceResult<int>.Success(appointment.Id);
     }
 
     private static ServiceResult<int> Invalid(string message) =>
         ServiceResult<int>.Fail(ServiceErrorType.Validation, message);
-
-    // SQL Server'ın uygulama kilidi (D22): tabloyu değil, yalnızca verilen adı kilitler.
-    // @LockOwner = 'Transaction': commit veya rollback olunca kendiliğinden açılır, açık unutulamaz.
-    // Dönüş değeri 0 ve üstü = kilit alındı; negatif = süre doldu veya alınamadı.
-    private async Task<bool> AcquireLockAsync(string resource)
-    {
-        var result = new SqlParameter("@result", SqlDbType.Int) { Direction = ParameterDirection.Output };
-        await _db.Database.ExecuteSqlRawAsync(
-            "EXEC @result = sp_getapplock @Resource = @resource, @LockMode = 'Exclusive', "
-            + "@LockOwner = 'Transaction', @LockTimeout = @timeout",
-            result, new SqlParameter("@resource", resource), new SqlParameter("@timeout", LockTimeoutMs));
-        return (int)result.Value >= 0;
-    }
 
     // ---------- Saat üretimi (D23) ----------
 
@@ -228,8 +407,9 @@ public class AppointmentService : IAppointmentService
     private Task<ClinicWorkingHours> GetClinicHoursAsync(DateOnly date) =>
         _db.ClinicWorkingHours.AsNoTracking().FirstAsync(h => h.DayOfWeek == date.DayOfWeek);
 
-    // Verilen veterinerlerin o günkü mesaisi, izinleri ve aktif randevuları.
-    private async Task<List<VetDay>> LoadVetDaysAsync(IQueryable<Veterinarian> vets, DateOnly date)
+    // Verilen veterinerlerin o günkü mesaisi, izinleri ve aktif randevuları (düzenlenen randevu hariç).
+    private async Task<List<VetDay>> LoadVetDaysAsync(
+        IQueryable<Veterinarian> vets, DateOnly date, int? exceptAppointmentId)
     {
         var dayStart = date.ToDateTime(TimeOnly.MinValue);
         var dayEnd = dayStart.AddDays(1);
@@ -253,7 +433,8 @@ public class AppointmentService : IAppointmentService
         // Tüm veterinerlerin randevuları tek sorguda gelir; veteriner başına ayrı sorgu atılmaz.
         var vetIds = rows.Select(r => r.Id).ToList();
         var appointments = await _db.Appointments.Active()
-            .Where(a => vetIds.Contains(a.VeterinarianId) && a.StartTime < dayEnd && dayStart < a.EndTime)
+            .Where(a => vetIds.Contains(a.VeterinarianId) && a.Id != exceptAppointmentId
+                        && a.StartTime < dayEnd && dayStart < a.EndTime)
             .OrderBy(a => a.StartTime)
             .Select(a => new { a.VeterinarianId, a.StartTime, a.EndTime })
             .ToListAsync();

@@ -3,6 +3,7 @@
         var $form = $('#appointmentForm'), $slots = $('#slots'), $error = $('#formError');
         var selected = null; // seçilen saat: { vetId, start, text }
         var request = null;  // süren saat isteği
+        var current = { vetId: $form.data('vet'), start: $form.data('start') }; // düzenlemede randevunun şu anki saati
 
         function showError(message) { $error.text(message || '').toggleClass('d-none', !message); }
 
@@ -11,8 +12,8 @@
             $('#selection').text(slot ? 'Seçilen: ' + slot.text : '');
         }
 
-        // ---------- Uygun saatler: GET /api/veterinarians/available ----------
-        function loadSlots() {
+        // ---------- Uygun saatler: yeni randevuda GET /api/veterinarians/available, düzenlemede GET /Appointments/Slots/{id} ----------
+        function loadSlots(afterConflict) {
             select(null);
             if (request) request.abort(); // hızlı değişiklikte eski cevap yenisinin üstüne yazmasın
             $slots.empty();
@@ -20,11 +21,14 @@
             if (!serviceId || !$('#date').val() || !$('#date').valid()) return;
 
             $slots.text('Yükleniyor…');
-            request = $.getJSON('/api/veterinarians/available', { serviceId: serviceId, date: $('#date').val() })
+            request = $.getJSON($form.data('slots-url'), { serviceId: serviceId, date: $('#date').val() })
                 .done(function (vets) {
                     $slots.empty();
                     if (vets.length === 0) $slots.text('Bu hizmeti veren veteriner yok.');
                     $.each(vets, function (_, vet) { $slots.append(renderVet(vet)); });
+                    // Düzenlemede randevunun şu anki saati hâlâ uygunsa seçili gelir. "Saat dolu" cevabından sonra
+                    // seçilmez: tıklama hata mesajını siler ve üye fark etmeden eski saati yeniden kaydederdi.
+                    if (!afterConflict) $slots.find('button.vp-current:enabled').trigger('click');
                 })
                 .fail(function (xhr, status) {
                     if (status === 'abort') return;
@@ -42,6 +46,7 @@
             $.each(vet.slots, function (_, slot) {
                 var time = slot.start.substr(11, 5); // "2026-12-21T09:00:00" → "09:00"
                 $('<button type="button" class="btn btn-sm btn-outline-primary">').text(time)
+                    .toggleClass('vp-current', vet.veterinarianId === current.vetId && slot.start === current.start)
                     .prop('disabled', !slot.isAvailable)
                     .on('click', function () {
                         $slots.find('.active').removeClass('active');
@@ -65,7 +70,9 @@
 
         $('#ClinicServiceId, #date').on('change', function () { showError(''); loadSlots(); });
 
-        // ---------- Kayıt: POST /Appointments/Create ----------
+        if ($('#date').val()) loadSlots(); // düzenleme formu dolu açılır
+
+        // ---------- Kayıt: POST /Appointments/Create veya /Appointments/Edit/{id} ----------
         $form.on('submit', function (e) {
             e.preventDefault();
             showError('');
@@ -92,7 +99,7 @@
                 var body = xhr.responseJSON || {};
                 var fieldErrors = $.map(body.errors || {}, function (messages) { return messages; });
                 showError(body.detail || fieldErrors.join(' ') || 'Randevu kaydedilemedi. Sayfayı yenileyip tekrar deneyin.');
-                if (xhr.status === 409) loadSlots(); // saat bu arada dolmuş olabilir: liste tazelenir
+                if (xhr.status === 409) loadSlots(true); // saat bu arada dolmuş olabilir: liste tazelenir
             });
         });
     });

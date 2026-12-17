@@ -107,6 +107,11 @@ public class PetService : IPetService
     // D12 + A8: ileri tarihli aktif randevu → engelle; geçmişi (randevu veya aşı kaydı) → arşivle; yoksa sil.
     public async Task<ServiceResult<DeleteOutcome>> DeleteAsync(int id, string ownerId)
     {
+        // Randevu kaydıyla aynı kilit (D110): kontrol ile değişiklik arasına yeni randevu giremez.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        if (!await _db.LockPetAsync(id))
+            return ServiceResult<DeleteOutcome>.Fail(ServiceErrorType.Conflict, AppointmentLocks.BusyMessage);
+
         var pet = await MyPets(ownerId).FirstOrDefaultAsync(p => p.Id == id);
         if (pet is null)
             return ServiceResult<DeleteOutcome>.Fail(ServiceErrorType.NotFound, "Hayvan bulunamadı.");
@@ -124,11 +129,13 @@ public class PetService : IPetService
             // Sağlık geçmişi (aşılar, muayene notları) silinmez; hayvan listeden kalkar.
             pet.IsActive = false;
             await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
             return ServiceResult<DeleteOutcome>.Success(DeleteOutcome.Archived);
         }
 
         _db.Pets.Remove(pet);
         await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
         _photos.Delete(pet.PhotoPath);
         return ServiceResult<DeleteOutcome>.Success(DeleteOutcome.Deleted);
     }

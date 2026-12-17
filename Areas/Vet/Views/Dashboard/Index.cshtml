@@ -1,6 +1,14 @@
 @model Veterinarian
 @{
     ViewData["Title"] = "Veteriner Paneli";
+    var appointments = (VetPaty.Dtos.Appointments.VetPanelDto)ViewData["Appointments"]!;
+    var groups = new[]
+    {
+        (Title: "Onay bekleyenler", Items: appointments.Pending),
+        (Title: "Tamamlanmayı bekleyenler", Items: appointments.ToComplete),
+        (Title: "Bugünkü randevular", Items: appointments.Today),
+        (Title: "Yaklaşan randevular", Items: appointments.Upcoming),
+    };
     var availabilities = Model.Availabilities
         .OrderBy(a => a.DayOfWeek.MondayFirstIndex()).ThenBy(a => a.StartTime)
         .GroupBy(a => a.DayOfWeek).ToList();
@@ -13,9 +21,23 @@
     <span class="text-body-secondary">Dr. @Model.User.FirstName @Model.User.LastName</span>
 </div>
 
+@foreach (var g in groups)
+{
+    <h2 class="h6">@g.Title <span class="badge text-bg-secondary">@g.Items.Count</span></h2>
+    @if (g.Items.Count == 0)
+    {
+        <p class="small text-body-secondary">Randevu yok.</p>
+    }
+    else
+    {
+        <div class="mb-4"><partial name="_StaffAppointmentTable" model="g.Items" /></div>
+    }
+}
+
 <partial name="_VaccineAlerts" model='ViewData["VaccineAlerts"]' />
 
-<p><a asp-area="" asp-controller="Patients" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-heart-pulse me-1"></i>Tüm hastalar</a></p>
+<p><a asp-area="" asp-controller="ClinicAppointments" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-calendar-check me-1"></i>Tüm randevularım</a>
+<a asp-area="" asp-controller="Patients" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-heart-pulse me-1"></i>Tüm hastalar</a></p>
 
 <div class="alert alert-info small">
     <i class="bi bi-info-circle me-1"></i>Mesai ve izinleriniz klinik yönetimi (Admin) tarafından düzenlenir. Değişiklik için yönetimle iletişime geçin.

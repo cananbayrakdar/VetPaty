@@ -1,0 +1,21 @@
+@using VetPaty.Common
+@model VetPaty.Dtos.Appointments.AppointmentListItem
+@{
+    ViewData["Title"] = "Randevuyu Sil";
+}
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card border-danger">
+            <div class="card-body p-4">
+                <h1 class="h5 mb-3 text-danger">Randevu kalıcı olarak silinsin mi?</h1>
+                <p>@Model.PetName (@Model.OwnerName) – @Model.StartTime.ToString("dd.MM.yyyy HH:mm"), @Model.VeterinarianName, @Model.Status.ToTurkish()</p>
+                <p class="small text-body-secondary">Üye bu randevuyu artık listesinde göremez. Üyenin nedeni görmesini istiyorsanız silmek yerine reddedin veya iptal edin.</p>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+                    <button type="submit" class="btn btn-danger">Sil</button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

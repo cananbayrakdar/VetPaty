@@ -2,15 +2,18 @@
 @{
     ViewData["Title"] = "Admin Paneli";
 
-    // Kart listesi: (başlık, sayı, ikon, renk, hedef controller). Hedefi olmayan kartın sayfası sonraki oturumlarda gelecek.
+    // Kart listesi: (başlık, sayı, ikon, renk, bağlantı). Randevu kartları, sayıyla aynı koşula filtrelenmiş listeye gider.
+    var today = DateTime.Today.ToString("yyyy-MM-dd");
+    string Panel(string controller) => Url.Action("Index", controller, new { area = "Admin" })!;
+    string Shared(string controller, object? filter = null) => Url.Action("Index", controller, filter ?? new { area = "" })!;
     var cards = new[]
     {
-        (Title: "Bekleyen randevu", Value: Model.PendingAppointments, Icon: "bi-hourglass-split", Color: "warning", Controller: (string?)null),
-        (Title: "Bugünkü randevu", Value: Model.TodayAppointments, Icon: "bi-calendar-day", Color: "primary", Controller: (string?)null),
-        (Title: "Aktif veteriner", Value: Model.ActiveVeterinarians, Icon: "bi-person-badge", Color: "success", Controller: (string?)"Veterinarians"),
-        (Title: "Üye", Value: Model.Members, Icon: "bi-people", Color: "primary", Controller: (string?)"Users"),
-        (Title: "Kayıtlı hayvan", Value: Model.ActivePets, Icon: "bi-heart", Color: "success", Controller: (string?)"Patients"),
-        (Title: "Aktif hizmet", Value: Model.ActiveServices, Icon: "bi-clipboard2-pulse", Color: "primary", Controller: (string?)"ClinicServices"),
+        (Title: "Bekleyen randevu", Value: Model.PendingAppointments, Icon: "bi-hourglass-split", Color: "warning", Link: Shared("ClinicAppointments", new { area = "", status = "Pending" })),
+        (Title: "Bugünkü randevu", Value: Model.TodayAppointments, Icon: "bi-calendar-day", Color: "primary", Link: Shared("ClinicAppointments", new { area = "", status = "valid", from = today, to = today })),
+        (Title: "Aktif veteriner", Value: Model.ActiveVeterinarians, Icon: "bi-person-badge", Color: "success", Link: Panel("Veterinarians")),
+        (Title: "Üye", Value: Model.Members, Icon: "bi-people", Color: "primary", Link: Panel("Users")),
+        (Title: "Kayıtlı hayvan", Value: Model.ActivePets, Icon: "bi-heart", Color: "success", Link: Shared("Patients")),
+        (Title: "Aktif hizmet", Value: Model.ActiveServices, Icon: "bi-clipboard2-pulse", Color: "primary", Link: Panel("ClinicServices")),
     };
 }
 
@@ -24,14 +27,7 @@
                 <div class="card-body">
                     <div class="text-@c.Color fs-4"><i class="bi @c.Icon"></i></div>
                     <div class="fs-3 fw-bold">@c.Value</div>
-                    @if (c.Controller is not null)
-                    {
-                        <a class="stretched-link small" asp-area="@(c.Controller == "Patients" ? "" : "Admin")" asp-controller="@c.Controller" asp-action="Index">@c.Title</a>
-                    }
-                    else
-                    {
-                        <div class="small text-body-secondary">@c.Title</div>
-                    }
+                    <a class="stretched-link small" href="@c.Link">@c.Title</a>
                 </div>
             </div>
         </div>
@@ -60,5 +56,7 @@
     <a class="list-group-item list-group-item-action" asp-area="" asp-controller="Patients" asp-action="Index">
         <i class="bi bi-heart-pulse me-2"></i>Hastalar <span class="text-body-secondary small">– tüm hayvanlar ve aşı kayıtları</span>
     </a>
-    <span class="list-group-item disabled"><i class="bi bi-calendar-check me-2"></i>Randevular</span>
+    <a class="list-group-item list-group-item-action" asp-area="" asp-controller="ClinicAppointments" asp-action="Index">
+        <i class="bi bi-calendar-check me-2"></i>Randevular <span class="text-body-secondary small">– onay, red, iptal, tamamlama, muayene notu</span>
+    </a>
 </div>

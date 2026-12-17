@@ -1,0 +1,15 @@
+@using VetPaty.Common
+@model VetPaty.Dtos.Appointments.AppointmentListItem
+@* Randevunun red/iptal nedeni ve muayene notu. Üye listesi ve personel detayı ortak kullanır. *@
+@if (Model.RejectionReason is not null)
+{
+    <div class="small"><span class="fw-semibold">@Model.Status.ReasonLabel():</span> <span class="vp-pre-line">@Model.RejectionReason</span></div>
+}
+@if (Model.ExaminationNotes is not null)
+{
+    <div class="small mt-1"><span class="fw-semibold">Muayene notu:</span> <span class="vp-pre-line">@Model.ExaminationNotes</span></div>
+    @if (Model.Treatment is not null)
+    {
+        <div class="small"><span class="fw-semibold">Tedavi:</span> <span class="vp-pre-line">@Model.Treatment</span></div>
+    }
+}

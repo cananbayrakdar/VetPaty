@@ -1,0 +1,12 @@
+@model VetPaty.Dtos.Appointments.AppointmentInput
+@{
+    ViewData["Title"] = "Randevuyu Düzenle";
+}
+
+<h1 class="h3 mb-3">Randevuyu düzenle</h1>
+<partial name="_AppointmentForm" model="Model" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_AppointmentScripts" />
+}

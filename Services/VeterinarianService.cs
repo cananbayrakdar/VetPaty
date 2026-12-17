@@ -92,6 +92,11 @@ public class VeterinarianService : IVeterinarianService
 
     public async Task<ServiceResult> UpdateAsync(int id, VeterinarianInput input)
     {
+        // Randevu kaydıyla aynı kilit (D110): kontrol ile değişiklik arasına yeni randevu giremez.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        if (!await _db.LockVetAsync(id))
+            return ServiceResult.Fail(ServiceErrorType.Conflict, AppointmentLocks.BusyMessage);
+
         var vet = await _db.Veterinarians
             .Include(v => v.User)
             .Include(v => v.Specialties)
@@ -117,8 +122,6 @@ public class VeterinarianService : IVeterinarianService
                     + string.Join("\n", blocking));
         }
 
-        await using var transaction = await _db.Database.BeginTransactionAsync();
-
         // Hesap bilgileri UserManager ile: UserName/Email normalize edilir, aynı e-posta kontrolü yapılır.
         vet.User.FirstName = input.FirstName.Trim();
         vet.User.LastName = input.LastName.Trim();
@@ -143,6 +146,11 @@ public class VeterinarianService : IVeterinarianService
     // D12 + A8: ileri tarihli aktif randevu → engelle; geçmişi (randevu veya aşı kaydı) → arşivle; yoksa sil.
     public async Task<ServiceResult<DeleteOutcome>> DeleteAsync(int id)
     {
+        // Randevu kaydıyla aynı kilit (D110): kontrol ile değişiklik arasına yeni randevu giremez.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        if (!await _db.LockVetAsync(id))
+            return ServiceResult<DeleteOutcome>.Fail(ServiceErrorType.Conflict, AppointmentLocks.BusyMessage);
+
         var vet = await _db.Veterinarians.Include(v => v.User).FirstOrDefaultAsync(v => v.Id == id);
         if (vet is null)
             return ServiceResult<DeleteOutcome>.Fail(ServiceErrorType.NotFound, "Veteriner bulunamadı.");
@@ -155,8 +163,6 @@ public class VeterinarianService : IVeterinarianService
 
         var hasHistory = await _db.Appointments.AnyAsync(a => a.VeterinarianId == id)
                          || await _db.VaccineRecords.AnyAsync(r => r.VeterinarianId == id);
-
-        await using var transaction = await _db.Database.BeginTransactionAsync();
 
         if (hasHistory)
         {
@@ -258,6 +264,11 @@ public class VeterinarianService : IVeterinarianService
 
     public async Task<ServiceResult> DeleteAvailabilityAsync(int veterinarianId, int availabilityId)
     {
+        // Randevu kaydıyla aynı kilit (D110): kontrol ile değişiklik arasına yeni randevu giremez.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        if (!await _db.LockVetAsync(veterinarianId))
+            return ServiceResult.Fail(ServiceErrorType.Conflict, AppointmentLocks.BusyMessage);
+
         // Satır bu veterinere ait olmalı: başka veterinerin Id'si URL'ye yazılırsa 404 (D17).
         var row = await _db.VetAvailabilities
             .FirstOrDefaultAsync(a => a.Id == availabilityId && a.VeterinarianId == veterinarianId);
@@ -286,6 +297,7 @@ public class VeterinarianService : IVeterinarianService
 
         _db.VetAvailabilities.Remove(row);
         await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return ServiceResult.Success();
     }
 
@@ -302,6 +314,11 @@ public class VeterinarianService : IVeterinarianService
     // Ekleme ve düzenleme aynı kurallardan geçer; düzenlemede kaydın kendisi çakışma kontrolünden hariç tutulur.
     private async Task<ServiceResult> SaveTimeOffAsync(int veterinarianId, int? timeOffId, TimeOffInput input)
     {
+        // Randevu kaydıyla aynı kilit (D110): kontrol ile değişiklik arasına yeni randevu giremez.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        if (!await _db.LockVetAsync(veterinarianId))
+            return ServiceResult.Fail(ServiceErrorType.Conflict, AppointmentLocks.BusyMessage);
+
         if (!await _db.Veterinarians.AnyAsync(v => v.Id == veterinarianId))
             return ServiceResult.Fail(ServiceErrorType.NotFound, "Veteriner bulunamadı.");
 
@@ -343,6 +360,7 @@ public class VeterinarianService : IVeterinarianService
         timeOff.EndDateTime = end;
         timeOff.Reason = Clean(input.Reason);
         await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return ServiceResult.Success();
     }
 

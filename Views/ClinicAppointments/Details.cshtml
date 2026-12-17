@@ -1,0 +1,89 @@
+@using VetPaty.Common
+@using VetPaty.Dtos.Appointments
+@using VetPaty.Services
+@model AppointmentListItem
+@{
+    ViewData["Title"] = "Randevu";
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var canCancel = isAdmin && Model.Can(AppointmentAction.CancelByAdmin);
+    var canDelete = isAdmin && Model.Can(AppointmentAction.Delete);
+    var canApprove = Model.Can(AppointmentAction.Approve);
+    var canReject = Model.Can(AppointmentAction.Reject);
+    var canComplete = Model.Can(AppointmentAction.Complete);
+    var canWriteNote = Model.Can(AppointmentAction.WriteNote);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0">
+        @Model.PetName – @Model.StartTime.ToString("dd.MM.yyyy HH:mm")
+        <span class="badge text-bg-@Model.Status.BadgeColor()">@Model.Status.ToTurkish()</span>
+    </h1>
+    <a asp-action="Index" class="btn btn-link btn-sm">Randevular</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <dl class="row small mb-0">
+                    <dt class="col-4">Hayvan</dt><dd class="col-8"><a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PetId">@Model.PetName</a></dd>
+                    <dt class="col-4">Sahibi</dt><dd class="col-8">@Model.OwnerName</dd>
+                    <dt class="col-4">Hizmet</dt><dd class="col-8">@Model.ServiceName</dd>
+                    <dt class="col-4">Saat</dt><dd class="col-8">@Model.StartTime.ToString("HH:mm")–@Model.EndTime.ToString("HH:mm") (@Model.DurationMinutes dk)</dd>
+                    <dt class="col-4">Ücret</dt><dd class="col-8">@Model.Price.ToString("C")</dd>
+                    <dt class="col-4">Veteriner</dt><dd class="col-8">@Model.VeterinarianName</dd>
+                    <dt class="col-4">Üyenin notu</dt><dd class="col-8 vp-pre-line">@(Model.OwnerNote ?? "–")</dd>
+                    <dt class="col-4">Oluşturulma</dt><dd class="col-8">@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
+                    <dt class="col-4">Durum değişikliği</dt><dd class="col-8">@(Model.StatusChangedAt?.ToString("dd.MM.yyyy HH:mm") ?? "–")</dd>
+                </dl>
+                <partial name="_AppointmentInfo" model="Model" />
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h6 mb-3">İşlemler</h2>
+                @if (canApprove)
+                {
+                    <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="mb-3">
+                        <button type="submit" class="btn btn-success">Onayla</button>
+                    </form>
+                }
+                @if (canReject)
+                {
+                    <partial name="_ReasonForm" model="new AppointmentReasonInput()"
+                             view-data='new ViewDataDictionary(ViewData) { ["FormAction"] = "Reject", ["FormButton"] = "Reddet" }' />
+                }
+                @if (canComplete)
+                {
+                    <form asp-action="Complete" asp-route-id="@Model.Id" method="post" class="mb-3">
+                        <button type="submit" class="btn btn-success">Tamamlandı olarak işaretle</button>
+                    </form>
+                }
+                @if (canCancel)
+                {
+                    <partial name="_ReasonForm" model="new AppointmentReasonInput()"
+                             view-data='new ViewDataDictionary(ViewData) { ["FormAction"] = "Cancel", ["FormButton"] = "Randevuyu iptal et" }' />
+                }
+                @if (canWriteNote)
+                {
+                    <partial name="_NoteForm" model="new ExaminationNoteInput { Notes = Model.ExaminationNotes ?? string.Empty, Treatment = Model.Treatment }" />
+                }
+                @if (canDelete)
+                {
+                    <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger btn-sm">Kalıcı olarak sil</a>
+                }
+                @if (!canApprove && !canReject && !canComplete && !canCancel && !canWriteNote && !canDelete)
+                {
+                    <p class="small text-body-secondary mb-0">Bu durumda yapılabilecek işlem yok.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

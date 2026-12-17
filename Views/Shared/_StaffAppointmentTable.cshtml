@@ -1,0 +1,50 @@
+@using VetPaty.Common
+@using VetPaty.Services
+@model List<VetPaty.Dtos.Appointments.AppointmentListItem>
+@* Personel listesi ve veteriner paneli ortak kullanır. Onay tek tıkla; nedenli işlemler ve not detay sayfasında. *@
+<div class="table-responsive">
+    <table class="table table-hover align-middle bg-white mb-0">
+        <thead>
+            <tr><th>Tarih</th><th>Hayvan</th><th>Hizmet</th><th>Veteriner</th><th>Durum</th><th class="text-end">İşlem</th></tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="text-center text-body-secondary">Randevu yok.</td></tr>
+            }
+            @foreach (var a in Model)
+            {
+                <tr>
+                    <td class="text-nowrap">
+                        <span class="fw-semibold">@a.StartTime.ToString("dd.MM.yyyy")</span><br />
+                        @a.StartTime.ToString("HH:mm")–@a.EndTime.ToString("HH:mm")
+                    </td>
+                    <td>@a.PetName<div class="small text-body-secondary">@a.OwnerName</div></td>
+                    <td>@a.ServiceName</td>
+                    <td>@a.VeterinarianName</td>
+                    <td>
+                        <span class="badge text-bg-@a.Status.BadgeColor()">@a.Status.ToTurkish()</span>
+                        @if (a.Status == VetPaty.Models.Enums.AppointmentStatus.Pending && a.StartTime <= DateTime.Now)
+                        {
+                            <div class="small text-danger">Saati geçti</div>
+                        }
+                        @if (a.Status == VetPaty.Models.Enums.AppointmentStatus.Completed && a.ExaminationNotes is null)
+                        {
+                            <div class="small text-body-secondary">Not bekliyor</div>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        @if (a.Can(AppointmentAction.Approve))
+                        {
+                            <form asp-area="" asp-controller="ClinicAppointments" asp-action="Approve" asp-route-id="@a.Id" method="post" class="d-inline">
+                                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                <button type="submit" class="btn btn-success btn-sm">Onayla</button>
+                            </form>
+                        }
+                        <a asp-area="" asp-controller="ClinicAppointments" asp-action="Details" asp-route-id="@a.Id" class="btn btn-outline-primary btn-sm">Ayrıntılar</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,17 @@
+@model VetPaty.Dtos.Appointments.ExaminationNoteInput
+@{
+    var id = Context.Request.RouteValues["id"];
+}
+<form asp-action="Note" asp-route-id="@id" method="post" novalidate>
+    <div class="mb-3">
+        <label asp-for="Notes" class="form-label"></label>
+        <textarea asp-for="Notes" class="form-control" rows="4"></textarea>
+        <span asp-validation-for="Notes" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Treatment" class="form-label"></label>
+        <textarea asp-for="Treatment" class="form-control" rows="2"></textarea>
+        <span asp-validation-for="Treatment" class="text-danger small"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Notu kaydet</button>
+</form>

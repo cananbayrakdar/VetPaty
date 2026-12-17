@@ -1,0 +1,13 @@
+@model VetPaty.Dtos.Appointments.AppointmentReasonInput
+@{
+    // Reddetme ve Admin iptali aynı formu kullanır; hangisi olduğu Details'ten gelir. İkisi aynı anda görünmez.
+    var action = (string)ViewData["FormAction"]!;
+    var text = (string)ViewData["FormButton"]!;
+    var id = Context.Request.RouteValues["id"];
+}
+<form asp-action="@action" asp-route-id="@id" method="post" novalidate class="mb-3">
+    <label asp-for="Reason" class="form-label"></label>
+    <textarea asp-for="Reason" class="form-control mb-1" rows="2"></textarea>
+    <span asp-validation-for="Reason" class="text-danger small d-block"></span>
+    <button type="submit" class="btn btn-outline-danger btn-sm mt-2">@text</button>
+</form>

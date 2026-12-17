@@ -1,0 +1,53 @@
+@using VetPaty.Common
+@using VetPaty.Dtos.Appointments
+@using VetPaty.Dtos.Veterinarians
+@using VetPaty.Models.Enums
+@model List<AppointmentListItem>
+@{
+    ViewData["Title"] = "Randevular";
+    var filter = (AppointmentFilter)ViewData["Filter"]!;
+    var vets = ViewData["Vets"] as List<VeterinarianListItem>; // yalnızca Admin'de dolu
+}
+
+<h1 class="h4 mb-3"><i class="bi bi-calendar-check me-2"></i>@(vets is null ? "Randevularım" : "Randevular")</h1>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-sm-6 col-md-3">
+        <label for="status" class="form-label small mb-1">Durum</label>
+        <select name="status" id="status" class="form-select form-select-sm">
+            <option value="">Tümü</option>
+            <option value="@AppointmentFilter.Valid" selected="@(filter.Status == AppointmentFilter.Valid)">İptal/red hariç</option>
+            @foreach (var s in Enum.GetValues<AppointmentStatus>())
+            {
+                <option value="@s" selected="@(filter.Status == s.ToString())">@s.ToTurkish()</option>
+            }
+        </select>
+    </div>
+    @if (vets is not null)
+    {
+        <div class="col-sm-6 col-md-3">
+            <label for="veterinarianId" class="form-label small mb-1">Veteriner</label>
+            <select name="veterinarianId" id="veterinarianId" class="form-select form-select-sm">
+                <option value="">Tümü</option>
+                @foreach (var v in vets)
+                {
+                    <option value="@v.Id" selected="@(filter.VeterinarianId == v.Id)">@v.FullName@(v.IsActive ? "" : " (arşivde)")</option>
+                }
+            </select>
+        </div>
+    }
+    <div class="col-6 col-md-2">
+        <label for="from" class="form-label small mb-1">Başlangıç</label>
+        <input type="date" name="from" id="from" value="@filter.From?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+    </div>
+    <div class="col-6 col-md-2">
+        <label for="to" class="form-label small mb-1">Bitiş</label>
+        <input type="date" name="to" id="to" value="@filter.To?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrele</button>
+        <a asp-action="Index" class="btn btn-link btn-sm">Temizle</a>
+    </div>
+</form>
+
+<partial name="_StaffAppointmentTable" model="Model" />
