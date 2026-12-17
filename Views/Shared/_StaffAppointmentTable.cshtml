@@ -37,6 +37,7 @@
                         @if (a.Can(AppointmentAction.Approve))
                         {
                             <form asp-area="" asp-controller="ClinicAppointments" asp-action="Approve" asp-route-id="@a.Id" method="post" class="d-inline">
+                                <input type="hidden" name="seenStart" value="@a.StartTime.ToString("s")" />
                                 <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
                                 <button type="submit" class="btn btn-success btn-sm">Onayla</button>
                             </form>

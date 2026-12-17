@@ -21,9 +21,10 @@ public interface IAppointmentService
     Task<List<AppointmentListItem>> GetForStaffAsync(AppointmentFilter filter, string currentUserId, bool isAdmin);
     Task<AppointmentListItem?> GetForStaffAsync(int id, string currentUserId, bool isAdmin);
     Task<VetPanelDto> GetVetPanelAsync(string currentUserId);
-    Task<ServiceResult> ApproveAsync(int id, string currentUserId, bool isAdmin);
-    Task<ServiceResult> RejectAsync(int id, AppointmentReasonInput input, string currentUserId, bool isAdmin);
-    Task<ServiceResult> CompleteAsync(int id, string currentUserId, bool isAdmin);
+    // seenStart: personelin ekranda gördüğü başlangıç. Üye bu arada saati değiştirdiyse işlem reddedilir (D125).
+    Task<ServiceResult> ApproveAsync(int id, DateTime seenStart, string currentUserId, bool isAdmin);
+    Task<ServiceResult> RejectAsync(int id, DateTime seenStart, AppointmentReasonInput input, string currentUserId, bool isAdmin);
+    Task<ServiceResult> CompleteAsync(int id, DateTime seenStart, string currentUserId, bool isAdmin);
     Task<ServiceResult> SaveNoteAsync(int id, ExaminationNoteInput input, string currentUserId, bool isAdmin);
 
     // ---- Yalnızca Admin (rol kontrolü controller'da) ----

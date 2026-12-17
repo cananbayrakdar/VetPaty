@@ -171,21 +171,21 @@ public class AppointmentService : IAppointmentService
         ExecuteAsync(MyAppointments(ownerId), id, AppointmentAction.CancelByMember,
             a => SetStatus(a, AppointmentStatus.Cancelled));
 
-    public Task<ServiceResult> ApproveAsync(int id, string currentUserId, bool isAdmin) =>
+    public Task<ServiceResult> ApproveAsync(int id, DateTime seenStart, string currentUserId, bool isAdmin) =>
         ExecuteAsync(StaffAppointments(currentUserId, isAdmin), id, AppointmentAction.Approve,
-            a => SetStatus(a, AppointmentStatus.Approved));
+            a => SetStatus(a, AppointmentStatus.Approved), seenStart);
 
-    public Task<ServiceResult> RejectAsync(int id, AppointmentReasonInput input, string currentUserId, bool isAdmin) =>
+    public Task<ServiceResult> RejectAsync(int id, DateTime seenStart, AppointmentReasonInput input, string currentUserId, bool isAdmin) =>
         ExecuteAsync(StaffAppointments(currentUserId, isAdmin), id, AppointmentAction.Reject,
-            a => SetStatus(a, AppointmentStatus.Rejected, input.Reason));
+            a => SetStatus(a, AppointmentStatus.Rejected, input.Reason), seenStart);
 
     public Task<ServiceResult> CancelByAdminAsync(int id, AppointmentReasonInput input) =>
         ExecuteAsync(_db.Appointments, id, AppointmentAction.CancelByAdmin,
             a => SetStatus(a, AppointmentStatus.Cancelled, input.Reason));
 
-    public Task<ServiceResult> CompleteAsync(int id, string currentUserId, bool isAdmin) =>
+    public Task<ServiceResult> CompleteAsync(int id, DateTime seenStart, string currentUserId, bool isAdmin) =>
         ExecuteAsync(StaffAppointments(currentUserId, isAdmin), id, AppointmentAction.Complete,
-            a => SetStatus(a, AppointmentStatus.Completed));
+            a => SetStatus(a, AppointmentStatus.Completed), seenStart);
 
     // Randevu başına bir not: yoksa oluşturulur, varsa güncellenir.
     public Task<ServiceResult> SaveNoteAsync(int id, ExaminationNoteInput input, string currentUserId, bool isAdmin) =>
@@ -202,7 +202,8 @@ public class AppointmentService : IAppointmentService
     // Var olan randevuya dokunan her işlemin ortak yolu: kilit → sahiplik → durum kuralı → değişiklik → kayıt.
     // Kilit sayesinde "veteriner onaylıyor" ile "üye iptal ediyor" aynı anda gelirse ikincisi güncel durumu görür.
     private async Task<ServiceResult> ExecuteAsync(
-        IQueryable<Appointment> scope, int id, AppointmentAction action, Action<Appointment> change)
+        IQueryable<Appointment> scope, int id, AppointmentAction action, Action<Appointment> change,
+        DateTime? seenStart = null)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync();
         if (!await _db.LockAppointmentAsync(id))
@@ -211,6 +212,11 @@ public class AppointmentService : IAppointmentService
         var appointment = await scope.Include(a => a.ExaminationNote).FirstOrDefaultAsync(a => a.Id == id);
         if (appointment is null)
             return ServiceResult.Fail(ServiceErrorType.NotFound, "Randevu bulunamadı.");
+
+        // Personel sayfayı açtıktan sonra üye saati değiştirmiş olabilir: görmediği saati onaylamasın (D125).
+        if (seenStart is not null && appointment.StartTime != seenStart)
+            return ServiceResult.Fail(ServiceErrorType.Conflict,
+                "Randevu değişti, sayfayı yenileyin. Güncel bilgileri kontrol edip tekrar deneyin.");
 
         var problem = AppointmentRules.Check(action, appointment.Status, appointment.StartTime, DateTime.Now);
         if (problem is not null)

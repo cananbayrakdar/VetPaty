@@ -48,17 +48,19 @@
                 @if (canApprove)
                 {
                     <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="mb-3">
+                        <input type="hidden" name="seenStart" value="@Model.StartTime.ToString("s")" />
                         <button type="submit" class="btn btn-success">Onayla</button>
                     </form>
                 }
                 @if (canReject)
                 {
                     <partial name="_ReasonForm" model="new AppointmentReasonInput()"
-                             view-data='new ViewDataDictionary(ViewData) { ["FormAction"] = "Reject", ["FormButton"] = "Reddet" }' />
+                             view-data='new ViewDataDictionary(ViewData) { ["FormAction"] = "Reject", ["FormButton"] = "Reddet", ["SeenStart"] = Model.StartTime.ToString("s") }' />
                 }
                 @if (canComplete)
                 {
                     <form asp-action="Complete" asp-route-id="@Model.Id" method="post" class="mb-3">
+                        <input type="hidden" name="seenStart" value="@Model.StartTime.ToString("s")" />
                         <button type="submit" class="btn btn-success">Tamamlandı olarak işaretle</button>
                     </form>
                 }

@@ -43,19 +43,20 @@ public class ClinicAppointmentsController : Controller
     }
 
     // ---------- Durum işlemleri ----------
+    // seenStart formdaki gizli alandan gelir; gelmezse varsayılan değer hiçbir randevuyla eşleşmez ve işlem reddedilir.
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Approve(int id, string? returnUrl) =>
-        Finish(await _appointments.ApproveAsync(id, CurrentUserId, IsAdmin), id, "Randevu onaylandı.", returnUrl);
+    public async Task<IActionResult> Approve(int id, DateTime seenStart, string? returnUrl) =>
+        Finish(await _appointments.ApproveAsync(id, seenStart, CurrentUserId, IsAdmin), id, "Randevu onaylandı.", returnUrl);
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reject(int id, AppointmentReasonInput input)
+    public async Task<IActionResult> Reject(int id, DateTime seenStart, AppointmentReasonInput input)
     {
         if (!ModelState.IsValid)
             return await DetailsWithErrorsAsync(id);
-        return Finish(await _appointments.RejectAsync(id, input, CurrentUserId, IsAdmin), id, "Randevu reddedildi.");
+        return Finish(await _appointments.RejectAsync(id, seenStart, input, CurrentUserId, IsAdmin), id, "Randevu reddedildi.");
     }
 
     [HttpPost]
@@ -70,8 +71,8 @@ public class ClinicAppointmentsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Complete(int id) =>
-        Finish(await _appointments.CompleteAsync(id, CurrentUserId, IsAdmin), id,
+    public async Task<IActionResult> Complete(int id, DateTime seenStart) =>
+        Finish(await _appointments.CompleteAsync(id, seenStart, CurrentUserId, IsAdmin), id,
             "Randevu tamamlandı. Şimdi muayene notunu yazabilirsiniz.");
 
     [HttpPost]

@@ -6,6 +6,10 @@
     var id = Context.Request.RouteValues["id"];
 }
 <form asp-action="@action" asp-route-id="@id" method="post" novalidate class="mb-3">
+    @if (ViewData["SeenStart"] is string seenStart)
+    {
+        <input type="hidden" name="seenStart" value="@seenStart" />
+    }
     <label asp-for="Reason" class="form-label"></label>
     <textarea asp-for="Reason" class="form-control mb-1" rows="2"></textarea>
     <span asp-validation-for="Reason" class="text-danger small d-block"></span>
