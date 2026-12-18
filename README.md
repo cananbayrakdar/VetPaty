@@ -347,7 +347,7 @@ Content-Type: application/json
 
 ```json
 HTTP/1.1 201 Created
-Location: http://localhost:5155/api/Appointments/48
+Location: http://localhost:5155/api/appointments/48
 
 {
   "id": 48,
@@ -432,7 +432,7 @@ Adres: `http://localhost:5155/mcp` (Streamable HTTP, stateless)
 ### Bağlanma ve MCP Inspector ile deneme
 
 1. `uye@vetpaty.example` ile giriş yapın, menüden **Yapay Zekâ Asistanı** sayfasını açın, token üretip kopyalayın.
-2. Inspector'ı başlatın (Node.js 22 veya üstü gerekir):
+2. Inspector'ı başlatın (Node.js 22.23.4+ veya 24.22.1+ gerekir, önerilen 24):
 
    ```powershell
    npx @modelcontextprotocol/inspector --web --server-url http://localhost:5155/mcp --transport http --header "Authorization: Bearer vp_..."

@@ -145,6 +145,12 @@ app.UseRequestLocalization();
 // fotoğrafları (wwwroot/uploads, gitignore'da) için klasik statik dosya middleware'i gerekir.
 app.UseStaticFiles();
 
+// Gövdesiz hata cevaplarında (ör. NotFound()) tarayıcının boş sayfası yerine kendi sayfamız çizilir: istek aynı durum
+// koduyla /Home/HttpStatus'ta yeniden çalışır. /api ve /mcp hariç: oradaki istemciler HTML değil yalnızca kod veya JSON bekler.
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/mcp"),
+    pages => pages.UseStatusCodePagesWithReExecute("/Home/HttpStatus"));
+
 app.UseRouting();
 
 app.UseAuthentication(); // Kim? Cookie'den HttpContext.User'ı doldurur.

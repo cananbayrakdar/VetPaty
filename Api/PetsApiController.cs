@@ -9,12 +9,13 @@ namespace VetPaty.Api;
 
 [ApiController]
 [Route("api/pets")]
+[Tags("Pets")] // Scalar'daki grup adı
 [Authorize(Roles = AppRoles.Member)]
-public class PetsController : ControllerBase
+public class PetsApiController : ControllerBase
 {
     private readonly IVaccineService _vaccines;
 
-    public PetsController(IVaccineService vaccines)
+    public PetsApiController(IVaccineService vaccines)
     {
         _vaccines = vaccines;
     }

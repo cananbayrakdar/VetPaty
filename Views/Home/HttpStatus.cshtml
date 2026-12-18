@@ -1,0 +1,23 @@
+@model int
+@{
+    var notFound = Model == StatusCodes.Status404NotFound;
+    ViewData["Title"] = notFound ? "Sayfa bulunamadı" : "İstek tamamlanamadı";
+}
+
+<div class="text-center py-5">
+    <i class="bi bi-search-heart display-3 vp-text-blue"></i>
+    <h1 class="h3 mt-3">@ViewData["Title"]</h1>
+    @if (notFound)
+    {
+        <p class="vp-muted">Aradığınız sayfa veya kayıt yok ya da size ait değil.</p>
+    }
+    else
+    {
+        <p class="vp-muted">İsteğiniz işlenemedi. Önceki sayfaya dönüp yenileyin ve tekrar deneyin.</p>
+    }
+    <a class="btn btn-primary" asp-area="" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>
+    @if (Model >= 400)
+    {
+        <p class="small vp-muted mt-4 mb-0">Hata kodu: @Model</p>
+    }
+</div>

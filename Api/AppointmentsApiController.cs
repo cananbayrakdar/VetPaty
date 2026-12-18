@@ -8,14 +8,17 @@ using VetPaty.Services;
 
 namespace VetPaty.Api;
 
+// Adı bilerek MVC'deki AppointmentsController'dan farklı: ikisi aynı adı taşıyınca sayfalardaki
+// asp-controller="Appointments" asp-action="Create" linkleri API adresine (/api/appointments) üretiliyordu.
 [ApiController]
 [Route("api/appointments")]
+[Tags("Appointments")] // Scalar'daki grup adı
 [Authorize(Roles = AppRoles.Member)]
-public class AppointmentsController : ControllerBase
+public class AppointmentsApiController : ControllerBase
 {
     private readonly IAppointmentService _appointments;
 
-    public AppointmentsController(IAppointmentService appointments)
+    public AppointmentsApiController(IAppointmentService appointments)
     {
         _appointments = appointments;
     }

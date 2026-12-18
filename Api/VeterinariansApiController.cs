@@ -10,13 +10,14 @@ namespace VetPaty.Api;
 // View değil JSON döner; iş kuralı burada değil, MVC ve MCP'nin de kullanacağı serviste (S9).
 [ApiController]
 [Route("api/veterinarians")]
-public class VeterinariansController : ControllerBase
+[Tags("Veterinarians")] // Scalar'daki grup adı
+public class VeterinariansApiController : ControllerBase
 {
     private readonly IAppointmentService _appointments;
 
     private readonly IVeterinarianService _veterinarians;
 
-    public VeterinariansController(IAppointmentService appointments, IVeterinarianService veterinarians)
+    public VeterinariansApiController(IAppointmentService appointments, IVeterinarianService veterinarians)
     {
         _appointments = appointments;
         _veterinarians = veterinarians;

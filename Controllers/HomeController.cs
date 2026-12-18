@@ -36,4 +36,8 @@ public class HomeController : Controller
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
+
+    // Program.cs'teki UseStatusCodePagesWithReExecute buraya gelir; durum kodu (ör. 404) cevapta zaten yazılıdır.
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult HttpStatus() => View(Response.StatusCode);
 }

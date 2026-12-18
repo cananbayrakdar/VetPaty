@@ -16,7 +16,9 @@
 <div class="row g-3 mb-4">
     <div class="col-sm-6">
         <label asp-for="DurationMinutes" class="form-label"></label>
-        <input asp-for="DurationMinutes" class="form-control" min="5" max="480" step="5" />
+        <input asp-for="DurationMinutes" class="form-control" min="5" max="480" step="5"
+               data-msg-min="Süre 5 ile 480 dakika arasında olmalı." data-msg-max="Süre 5 ile 480 dakika arasında olmalı."
+               data-msg-step="Süre 5 dakikanın katı olmalı." />
         <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
     </div>
     <div class="col-sm-6">
